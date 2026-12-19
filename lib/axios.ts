@@ -14,8 +14,7 @@ export const getAccessToken = (): string | null => accessToken;
 // Public API endpoints – no Authorization header and no refresh on 401
 const publicApiEndpoints = [
   '/api/token/',
-  '/api/token/refresh/',
-  '/api/auth/logout/',
+  '/api/token/refresh/'
 ];
 
 const isPublicApiEndpoint = (url?: string): boolean => {
