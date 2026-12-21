@@ -1,7 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
-import api, { setAccessToken } from "@/lib/axios";
+import { setAccessToken } from "@/lib/axios";
+import { authApi } from "@/lib/api";
 import { User, AuthContextType } from "@/types/auth";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -21,15 +22,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       try {
         // 1. Get new access token using refresh token
-        const refreshResponse = await api.post('/api/token/refresh/', {
-          refresh: refreshToken,
-        });
-        const newAccessToken = refreshResponse.data.access;
-        setAccessToken(newAccessToken);
+        const { access } = await authApi.refreshToken(refreshToken);
+        setAccessToken(access);
 
         // 2. Fetch current user
-        const meResponse = await api.get('/api/auth/me/');
-        setUser(meResponse.data);
+        const userData = await authApi.getCurrentUser();
+        setUser(userData);
       } catch (error) {
         // Invalid or expired refresh token
         localStorage.removeItem('refresh_token');
@@ -44,22 +42,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
-    const response = await api.post('/api/token/', { username, password });
-    const { access, refresh } = response.data;
+    const { access, refresh } = await authApi.login(username, password);
 
     setAccessToken(access);
     localStorage.setItem('refresh_token', refresh);
 
     // Fetch user details
-    const meResponse = await api.get('/api/auth/me/');
-    setUser(meResponse.data);
+    const userData = await authApi.getCurrentUser();
+    setUser(userData);
   }, []);
 
   const logout = useCallback(async () => {
     try {
       const refreshToken = localStorage.getItem('refresh_token');
       if (refreshToken) {
-        await api.post('/api/auth/logout/', { refresh: refreshToken });
+        await authApi.logout(refreshToken);
       }
     } catch (error) {
       console.error('Logout error', error);
@@ -78,20 +75,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Permission helpers
   const hasPermission = useCallback((permission: string): boolean => {
     return user?.user_permissions?.includes(permission) || false;
-  }, [user]);
+  }, [user?.user_permissions]);
 
   const hasRole = useCallback((role: string): boolean => {
     return user?.groups?.includes(role) || false;
-  }, [user]);
+  }, [user?.groups]);
 
   const hasAnyPermission = useCallback((permissions: string[]): boolean => {
-    return permissions.some(perm => user?.user_permissions?.includes(perm)) || false;
-  }, [user]);
+    return permissions.some(p => hasPermission(p));
+  }, [hasPermission]);
+
+  const isAuthenticated = !!user;
+  const isAdmin = hasRole('Admin');
+  const isMaker = hasRole('Maker');
+  const isChecker = hasRole('Checker');
+  const isViewer = hasRole('Viewer');
 
   const value: AuthContextType = useMemo(
     () => ({
       user,
-      isAuthenticated: !!user,
+      isAuthenticated,
       isLoading,
       login,
       logout,
@@ -99,8 +102,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       hasPermission,
       hasRole,
       hasAnyPermission,
+      isAdmin,
+      isMaker,
+      isChecker,
+      isViewer,
     }),
-    [user, isLoading, login, logout, updateUser, hasPermission, hasRole, hasAnyPermission]
+    [
+      user,
+      isAuthenticated,
+      isLoading,
+      login,
+      logout,
+      updateUser,
+      hasPermission,
+      hasRole,
+      hasAnyPermission,
+      isAdmin,
+      isMaker,
+      isChecker,
+      isViewer,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

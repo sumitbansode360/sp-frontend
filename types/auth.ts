@@ -18,4 +18,8 @@ export interface AuthContextType {
   hasPermission: (permission: string) => boolean;
   hasRole: (role: string) => boolean;
   hasAnyPermission: (permissions: string[]) => boolean;
+  isAdmin: boolean;
+  isMaker: boolean;
+  isChecker: boolean;
+  isViewer: boolean;
 }

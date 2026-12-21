@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import api from "@/lib/axios";
+import { salespersonsApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import BranchSelect from "@/components/BranchSelect";
+import { Upload } from "lucide-react";
 
 interface SPCreateModalProps {
   onClose: () => void;
@@ -30,11 +31,12 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
     mobile_number: '',
     email_id: '',
     status: 'Active' as 'Active' | 'Inactive' | 'Exited',
-    effective_date: '',
+    effective_date: new Date().toISOString().split('T')[0], // Default to today
     pan_number: '',
     aadhaar_number: '',
   });
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
+  const [panCardFile, setPanCardFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
@@ -54,10 +56,22 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
     }
     if (!formData.certificate_expiry_date) {
       newErrors.certificate_expiry_date = 'Certificate expiry date is required';
+    } else {
+      const expiryDate = new Date(formData.certificate_expiry_date);
+      const effectiveDate = new Date(formData.effective_date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (expiryDate < effectiveDate) {
+        newErrors.certificate_expiry_date = 'Certificate expiry date cannot be earlier than effective date';
+      }
+      if (formData.status === 'Active' && expiryDate < today) {
+        newErrors.certificate_expiry_date = 'Certificate expiry date must be today or in the future for Active SPs';
+      }
     }
     if (!formData.mobile_number.trim()) {
       newErrors.mobile_number = 'Mobile number is required';
-    } else if (!/^\d{10}$/.test(formData.mobile_number)) {
+    } else if (!/^[0-9]{10}$/.test(formData.mobile_number)) {
       newErrors.mobile_number = 'Mobile number must be exactly 10 digits';
     }
     if (!formData.email_id.trim()) {
@@ -70,20 +84,41 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
     }
     if (!formData.pan_number.trim()) {
       newErrors.pan_number = 'PAN number is required';
-    } else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan_number.toUpperCase())) {
+    } else if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(formData.pan_number.toUpperCase())) {
       newErrors.pan_number = 'Invalid PAN format. Expected: ABCDE1234F';
     }
     if (!formData.aadhaar_number.trim()) {
       newErrors.aadhaar_number = 'Aadhaar number is required';
-    } else if (!/^\d{12}$/.test(formData.aadhaar_number)) {
+    } else if (!/^[0-9]{12}$/.test(formData.aadhaar_number)) {
       newErrors.aadhaar_number = 'Aadhaar number must be exactly 12 digits';
     }
     if (selectedBranches.length === 0) {
       newErrors.branches = 'At least one branch is required';
     }
+    if (formData.status !== 'Active') {
+      newErrors.status = 'A new SP must be Active';
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handlePanCardChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+        setErrors({ ...errors, pan_card: 'Only JPG and PNG files are allowed' });
+        return;
+      }
+      // Validate file size (2MB)
+      if (file.size > 2 * 1024 * 1024) {
+        setErrors({ ...errors, pan_card: 'File size must be 2MB or less' });
+        return;
+      }
+      setPanCardFile(file);
+      setErrors({ ...errors, pan_card: '' });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -95,11 +130,17 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
     setLoading(true);
     try {
-      await api.post('/api/salespersons/', {
+      const payload: any = {
         ...formData,
         pan_number: formData.pan_number.toUpperCase(),
         branches: selectedBranches,
-      });
+      };
+
+      if (panCardFile) {
+        payload.pan_card = panCardFile;
+      }
+
+      await salespersonsApi.create(payload);
       toast.success('Sales Person created successfully');
       onSuccess();
     } catch (error: any) {
@@ -123,7 +164,7 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create Sales Person</DialogTitle>
           <DialogDescription>
@@ -202,19 +243,6 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="status">Status *</Label>
-                <select
-                  id="status"
-                  value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                  className="w-full border rounded-md px-3 py-2"
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="Exited">Exited</option>
-                </select>
-              </div>
-              <div>
                 <Label htmlFor="effective_date">Effective Date *</Label>
                 <Input
                   id="effective_date"
@@ -227,9 +255,6 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                   <p className="text-sm text-red-500 mt-1">{errors.effective_date}</p>
                 )}
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="certificate_expiry_date">Certificate Expiry Date *</Label>
                 <Input
@@ -243,6 +268,9 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                   <p className="text-sm text-red-500 mt-1">{errors.certificate_expiry_date}</p>
                 )}
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="pan_number">PAN Number *</Label>
                 <Input
@@ -255,19 +283,41 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                   <p className="text-sm text-red-500 mt-1">{errors.pan_number}</p>
                 )}
               </div>
+              <div>
+                <Label htmlFor="aadhaar_number">Aadhaar Number *</Label>
+                <Input
+                  id="aadhaar_number"
+                  value={formData.aadhaar_number}
+                  onChange={(e) => setFormData({ ...formData, aadhaar_number: e.target.value })}
+                  className={errors.aadhaar_number ? 'border-red-500' : ''}
+                />
+                {errors.aadhaar_number && (
+                  <p className="text-sm text-red-500 mt-1">{errors.aadhaar_number}</p>
+                )}
+              </div>
             </div>
 
             <div>
-              <Label htmlFor="aadhaar_number">Aadhaar Number *</Label>
-              <Input
-                id="aadhaar_number"
-                value={formData.aadhaar_number}
-                onChange={(e) => setFormData({ ...formData, aadhaar_number: e.target.value })}
-                className={errors.aadhaar_number ? 'border-red-500' : ''}
-              />
-              {errors.aadhaar_number && (
-                <p className="text-sm text-red-500 mt-1">{errors.aadhaar_number}</p>
+              <Label htmlFor="pan_card">PAN Card Image (Optional)</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="pan_card"
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png"
+                  onChange={handlePanCardChange}
+                  className={errors.pan_card ? 'border-red-500' : ''}
+                />
+                <Upload className="h-4 w-4 text-gray-400" />
+              </div>
+              {errors.pan_card && (
+                <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
               )}
+              {panCardFile && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Selected: {panCardFile.name} ({(panCardFile.size / 1024).toFixed(1)} KB)
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">Max file size: 2MB. Formats: JPG, PNG</p>
             </div>
 
             <div>
@@ -276,6 +326,9 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                 selectedBranches={selectedBranches}
                 onBranchesChange={setSelectedBranches}
               />
+              {errors.branches && (
+                <p className="text-sm text-red-500 mt-1">{errors.branches}</p>
+              )}
             </div>
           </div>
           <DialogFooter>

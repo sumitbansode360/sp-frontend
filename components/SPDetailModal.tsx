@@ -1,10 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SalesPerson } from "@/types/salesperson";
+import { salespersonsApi } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { Download, DownloadCloud } from "lucide-react";
+import { toast } from "sonner";
 
 interface SPDetailModalProps {
   salesperson: SalesPerson;
@@ -12,6 +17,37 @@ interface SPDetailModalProps {
 }
 
 export default function SPDetailModal({ salesperson, onClose }: SPDetailModalProps) {
+  const { hasPermission } = useAuth();
+  const [downloadingPan, setDownloadingPan] = useState(false);
+
+  const canViewPanCard = hasPermission('view_pan_card');
+
+  const handleDownloadPanCard = async () => {
+    if (!canViewPanCard) {
+      toast.error('You do not have permission to view PAN cards');
+      return;
+    }
+
+    setDownloadingPan(true);
+    try {
+      const blob = await salespersonsApi.downloadPanCard(salesperson.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pan_card_${salesperson.sp_unique_id}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success('PAN card downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading PAN card:', error);
+      toast.error('Failed to download PAN card');
+    } finally {
+      setDownloadingPan(false);
+    }
+  };
+
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
       case 'Active':
@@ -27,7 +63,7 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto]">
+      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Sales Person Details</DialogTitle>
         </DialogHeader>
@@ -79,14 +115,42 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
             </div>
           </div>
 
+          {/* PAN Card Section */}
+          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div>
+              <p className="text-sm font-medium text-gray-500">PAN Card</p>
+              <p className="text-sm text-gray-600">
+                {salesperson.has_pan_card ? 'PAN card uploaded' : 'No PAN card uploaded'}
+              </p>
+            </div>
+            {salesperson.has_pan_card && canViewPanCard && (
+              <Button
+                onClick={handleDownloadPanCard}
+                disabled={downloadingPan}
+                variant="outline"
+                size="sm"
+              >
+                {downloadingPan ? (
+                  'Downloading...'
+                ) : (
+                  <>
+                    <Download className="h-4 w-4 mr-2" />
+                    Download
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+
           {/* Branch Mappings */}
           <div>
-            <h3 className="text-lg font-semibold mb-3">Branch Mappings</h3>
+            <h3 className="text-lg font-semibold mb-3">Branch Mapping History</h3>
             {salesperson.branch_mappings && salesperson.branch_mappings.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Branch Name</TableHead>
+                    <TableHead>Branch Code</TableHead>
                     <TableHead>Effective From</TableHead>
                     <TableHead>Effective To</TableHead>
                     <TableHead>Status</TableHead>
@@ -96,6 +160,7 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
                   {salesperson.branch_mappings.map((mapping) => (
                     <TableRow key={mapping.id}>
                       <TableCell className="font-medium">{mapping.branch_name}</TableCell>
+                      <TableCell>{mapping.branch_code || '-'}</TableCell>
                       <TableCell>{new Date(mapping.effective_from).toLocaleDateString()}</TableCell>
                       <TableCell>
                         {mapping.effective_to

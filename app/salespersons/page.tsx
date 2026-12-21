@@ -2,42 +2,58 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import api from "@/lib/axios";
+import { salespersonsApi } from "@/lib/api";
 import { SalesPerson } from "@/types/salesperson";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Eye, Pencil } from "lucide-react";
+import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import SPCreateModal from "@/components/SPCreateModal";
 import SPDetailModal from "@/components/SPDetailModal";
 import SPEditModal from "@/components/SPEditModal";
+import DeleteConfirmModal from "@/components/DeleteConfirmModal";
 
 export default function SalesPersonsPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, hasPermission } = useAuth();
   const [salespersons, setSalespersons] = useState<SalesPerson[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [branchFilter, setBranchFilter] = useState<string>("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedSP, setSelectedSP] = useState<SalesPerson | null>(null);
+  const [spToDelete, setSpToDelete] = useState<SalesPerson | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const canCreate = hasPermission('add_salesperson');
+  const canEdit = hasPermission('change_salesperson');
+  const canDelete = hasPermission('delete_salesperson');
 
   const fetchSalesPersons = async () => {
     try {
       setLoading(true);
-      const params: any = {};
+      const params: any = {
+        page,
+        page_size: pageSize,
+      };
       if (searchTerm) params.search = searchTerm;
       if (statusFilter) params.status = statusFilter;
       if (branchFilter) params.branch = branchFilter;
 
-      const response = await api.get('/api/salespersons/', { params });
-      setSalespersons(response.data.results);
+      const response = await salespersonsApi.list(params);
+      setSalespersons(response.results);
+      setTotalCount(response.count);
     } catch (error) {
       console.error('Error fetching salespersons:', error);
+      toast.error('Failed to fetch salespersons');
     } finally {
       setLoading(false);
     }
@@ -47,12 +63,12 @@ export default function SalesPersonsPage() {
     if (isAuthenticated) {
       fetchSalesPersons();
     }
-  }, [isAuthenticated, searchTerm, statusFilter, branchFilter]);
+  }, [isAuthenticated, searchTerm, statusFilter, branchFilter, page, pageSize]);
 
   const handleView = async (sp: SalesPerson) => {
     try {
-      const response = await api.get(`/api/salespersons/${sp.id}/`);
-      setSelectedSP(response.data);
+      const response = await salespersonsApi.get(sp.id);
+      setSelectedSP(response);
       setShowDetailModal(true);
     } catch (error) {
       console.error('Error fetching salesperson details:', error);
@@ -62,13 +78,36 @@ export default function SalesPersonsPage() {
 
   const handleEdit = async (sp: SalesPerson) => {
     try {
-      const response = await api.get(`/api/salespersons/${sp.id}/`);
-      setSelectedSP(response.data);
+      const response = await salespersonsApi.get(sp.id);
+      setSelectedSP(response);
       setShowEditModal(true);
     } catch (error) {
       console.error('Error fetching salesperson details:', error);
       toast.error('Failed to fetch salesperson details');
     }
+  };
+
+  const handleDelete = async () => {
+    if (!spToDelete) return;
+
+    setDeleting(true);
+    try {
+      await salespersonsApi.delete(spToDelete.id);
+      toast.success('Sales Person deleted successfully');
+      setShowDeleteModal(false);
+      setSpToDelete(null);
+      fetchSalesPersons();
+    } catch (error) {
+      console.error('Error deleting salesperson:', error);
+      toast.error('Failed to delete sales person');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const openDeleteModal = (sp: SalesPerson) => {
+    setSpToDelete(sp);
+    setShowDeleteModal(true);
   };
 
   const getStatusBadgeVariant = (status: string) => {
@@ -88,21 +127,25 @@ export default function SalesPersonsPage() {
     return <div className="p-8">Please login to view salespersons.</div>;
   }
 
+  const totalPages = Math.ceil(totalCount / pageSize);
+
   return (
     <div className="p-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Sales Person Master</h1>
-        <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Create Sales Person
-        </Button>
+        {canCreate && (
+          <Button onClick={() => setShowCreateModal(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create Sales Person
+          </Button>
+        )}
       </div>
 
-      <div className="mb-4 flex gap-4">
-        <div className="relative flex-1">
+      <div className="mb-4 flex gap-4 flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
           <Input
-            placeholder="Search by SP ID, Name, or IRDAI URN..."
+            placeholder="Search by SP ID, Name, URN, Email, Mobile..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -123,71 +166,115 @@ export default function SalesPersonsPage() {
       {loading ? (
         <div className="text-center py-8">Loading...</div>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>SP ID</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>IRDAI URN</TableHead>
-              <TableHead>Mobile</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Branches</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {salespersons.length === 0 ? (
+        <>
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8">
-                  No salespersons found
-                </TableCell>
+                <TableHead>SP ID</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>IRDAI URN</TableHead>
+                <TableHead>Mobile</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Branches</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
-            ) : (
-              salespersons.map((sp) => (
-                <TableRow key={sp.id}>
-                  <TableCell className="font-medium">{sp.sp_unique_id}</TableCell>
-                  <TableCell>{sp.sp_name}</TableCell>
-                  <TableCell>{sp.irdai_urn}</TableCell>
-                  <TableCell>{sp.mobile_number}</TableCell>
-                  <TableCell>{sp.email_id}</TableCell>
-                  <TableCell>
-                    <Badge variant={getStatusBadgeVariant(sp.status)}>
-                      {sp.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {sp.branches?.map((branch) => (
-                        <Badge key={branch} variant="outline" className="text-xs">
-                          {branch}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleView(sp)}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEdit(sp)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                    </div>
+            </TableHeader>
+            <TableBody>
+              {salespersons.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8">
+                    No salespersons found
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                salespersons.map((sp) => (
+                  <TableRow key={sp.id}>
+                    <TableCell className="font-medium">{sp.sp_unique_id}</TableCell>
+                    <TableCell>{sp.sp_name}</TableCell>
+                    <TableCell>{sp.irdai_urn}</TableCell>
+                    <TableCell>{sp.mobile_number}</TableCell>
+                    <TableCell>{sp.email_id}</TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusBadgeVariant(sp.status)}>
+                        {sp.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {sp.branches?.map((branch) => (
+                          <Badge key={branch} variant="outline" className="text-xs">
+                            {branch}
+                          </Badge>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleView(sp)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        {canEdit && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(sp)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openDeleteModal(sp)}
+                          >
+                            <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4">
+              <div className="text-sm text-muted-foreground">
+                Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, totalCount)} of {totalCount}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Previous
+                </Button>
+                <span className="flex items-center px-2">
+                  Page {page} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {showCreateModal && (
@@ -222,6 +309,18 @@ export default function SalesPersonsPage() {
             setSelectedSP(null);
             fetchSalesPersons();
           }}
+        />
+      )}
+
+      {showDeleteModal && spToDelete && (
+        <DeleteConfirmModal
+          open={showDeleteModal}
+          onOpenChange={setShowDeleteModal}
+          onConfirm={handleDelete}
+          title="Delete Sales Person"
+          description="Are you sure you want to delete this sales person? This action cannot be undone."
+          itemName={`${spToDelete.sp_unique_id} - ${spToDelete.sp_name}`}
+          loading={deleting}
         />
       )}
     </div>

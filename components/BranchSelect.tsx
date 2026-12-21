@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import api from "@/lib/axios";
+import { branchesApi } from "@/lib/api";
 import { Branch } from "@/types/branch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,10 +29,10 @@ export default function BranchSelect({ selectedBranches, onBranchesChange, disab
 
     setLoading(true);
     try {
-      const response = await api.get('/api/branches/', {
-        params: { branch_name__icontains: searchTerm, is_active: true }
+      const response = await branchesApi.list({
+        search: searchTerm,
       });
-      setBranches(response.data.results);
+      setBranches(response.results.filter(b => b.is_active));
     } catch (error) {
       console.error('Error fetching branches:', error);
     } finally {
@@ -108,23 +108,21 @@ export default function BranchSelect({ selectedBranches, onBranchesChange, disab
               className="mb-2"
             />
             {loading ? (
-              <div className="text-center py-4 text-sm text-gray-500">Loading...</div>
+              <div className="text-center py-2 text-sm text-gray-500">Loading...</div>
             ) : filteredBranches.length === 0 ? (
-              <div className="text-center py-4 text-sm text-gray-500">
-                {searchTerm ? 'No branches found' : 'Type to search branches'}
-              </div>
+              <div className="text-center py-2 text-sm text-gray-500">No branches found</div>
             ) : (
-              <div className="max-h-60 overflow-y-auto">
+              <div className="max-h-48 overflow-y-auto">
                 {filteredBranches.map((branch) => (
                   <button
                     key={branch.id}
                     type="button"
                     onClick={() => handleAddBranch(branch.branch_name)}
-                    className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded-md text-sm"
+                    className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded"
                   >
-                    {branch.branch_name}
+                    <div className="font-medium">{branch.branch_name}</div>
                     {branch.branch_code && (
-                      <span className="text-gray-500 ml-2">({branch.branch_code})</span>
+                      <div className="text-xs text-gray-500">{branch.branch_code}</div>
                     )}
                   </button>
                 ))}
@@ -133,10 +131,6 @@ export default function BranchSelect({ selectedBranches, onBranchesChange, disab
           </div>
         </PopoverContent>
       </Popover>
-
-      {selectedBranches.length === 0 && (
-        <p className="text-sm text-red-500">At least one branch is required</p>
-      )}
     </div>
   );
 }

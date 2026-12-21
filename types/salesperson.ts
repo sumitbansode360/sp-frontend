@@ -1,6 +1,7 @@
 export interface BranchMapping {
   id: string;
   branch_name: string;
+  branch_code?: string;
   effective_from: string;
   effective_to: string | null;
   status: 'Active' | 'Inactive';
@@ -12,17 +13,17 @@ export interface SalesPerson {
   sp_name: string;
   irdai_urn: string;
   certificate_expiry_date: string;
+  effective_date: string;
   mobile_number: string;
   email_id: string;
   status: 'Active' | 'Inactive' | 'Exited';
-  effective_date: string;
-  pan_number: string;
-  aadhaar_number: string;
-  is_deleted: boolean;
+  pan_number: string; // Masked in responses
+  aadhaar_number: string; // Masked in responses
+  has_pan_card: boolean;
+  branches?: string[]; // For list view - active branch names only
+  branch_mappings?: BranchMapping[]; // For detail view - full history
   created_at: string;
   updated_at: string;
-  branches?: string[]; // For list view
-  branch_mappings?: BranchMapping[]; // For detail view
 }
 
 export interface SalesPersonCreateRequest {
@@ -30,20 +31,28 @@ export interface SalesPersonCreateRequest {
   sp_name: string;
   irdai_urn: string;
   certificate_expiry_date: string;
+  effective_date: string;
   mobile_number: string;
   email_id: string;
   status: 'Active' | 'Inactive' | 'Exited';
-  effective_date: string;
   pan_number: string;
   aadhaar_number: string;
   branches: string[];
+  pan_card?: File;
 }
 
 export interface SalesPersonUpdateRequest {
+  sp_name?: string;
+  irdai_urn?: string;
+  certificate_expiry_date?: string;
+  effective_date?: string;
+  mobile_number?: string;
+  email_id?: string;
   status?: 'Active' | 'Inactive' | 'Exited';
+  pan_number?: string;
+  aadhaar_number?: string;
   branches?: string[];
-  add_branches?: string[];
-  remove_branches?: string[];
+  pan_card?: File;
 }
 
 export interface SalesPersonListResponse {
@@ -51,4 +60,12 @@ export interface SalesPersonListResponse {
   next: string | null;
   previous: string | null;
   results: SalesPerson[];
+}
+
+export interface AddBranchRequest {
+  branch_name: string;
+}
+
+export interface RemoveBranchRequest {
+  branch_name: string;
 }
