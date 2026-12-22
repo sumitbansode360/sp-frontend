@@ -7,6 +7,13 @@ export interface BranchMapping {
   status: 'Active' | 'Inactive';
 }
 
+export interface BranchMappingListResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: BranchMapping[];
+}
+
 export interface SalesPerson {
   id: string;
   sp_unique_id: string;

@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { SalesPerson } from "@/types/salesperson";
 import { salespersonsApi } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Download, DownloadCloud } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 interface SPDetailModalProps {
   salesperson: SalesPerson;
@@ -144,7 +145,15 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
 
           {/* Branch Mappings */}
           <div>
-            <h3 className="text-lg font-semibold mb-3">Branch Mapping History</h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-semibold">Branch Mapping History</h3>
+              <Link href={`/salespersons/${salesperson.id}/mappings`}>
+                <Button variant="ghost" size="sm">
+                  View All
+                  <ExternalLink className="h-4 w-4 ml-2" />
+                </Button>
+              </Link>
+            </div>
             {salesperson.branch_mappings && salesperson.branch_mappings.length > 0 ? (
               <Table>
                 <TableHeader>
@@ -157,7 +166,7 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {salesperson.branch_mappings.map((mapping) => (
+                  {salesperson.branch_mappings.slice(0, 5).map((mapping) => (
                     <TableRow key={mapping.id}>
                       <TableCell className="font-medium">{mapping.branch_name}</TableCell>
                       <TableCell>{mapping.branch_code || '-'}</TableCell>

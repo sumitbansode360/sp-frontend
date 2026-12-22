@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import SPCreateModal from "@/components/SPCreateModal";
@@ -22,6 +23,11 @@ export default function SalesPersonsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [branchFilter, setBranchFilter] = useState<string>("");
+  const [irdaiUrnFilter, setIrdaiUrnFilter] = useState("");
+  const [certExpiryFrom, setCertExpiryFrom] = useState("");
+  const [certExpiryTo, setCertExpiryTo] = useState("");
+  const [effectiveFrom, setEffectiveFrom] = useState("");
+  const [effectiveTo, setEffectiveTo] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
@@ -47,6 +53,11 @@ export default function SalesPersonsPage() {
       if (searchTerm) params.search = searchTerm;
       if (statusFilter) params.status = statusFilter;
       if (branchFilter) params.branch = branchFilter;
+      if (irdaiUrnFilter) params.irdai_urn = irdaiUrnFilter;
+      if (certExpiryFrom) params.certificate_expiry_date__gte = certExpiryFrom;
+      if (certExpiryTo) params.certificate_expiry_date__lte = certExpiryTo;
+      if (effectiveFrom) params.effective_date__gte = effectiveFrom;
+      if (effectiveTo) params.effective_date__lte = effectiveTo;
 
       const response = await salespersonsApi.list(params);
       setSalespersons(response.results);
@@ -63,7 +74,7 @@ export default function SalesPersonsPage() {
     if (isAuthenticated) {
       fetchSalesPersons();
     }
-  }, [isAuthenticated, searchTerm, statusFilter, branchFilter, page, pageSize]);
+  }, [isAuthenticated, searchTerm, statusFilter, branchFilter, irdaiUrnFilter, certExpiryFrom, certExpiryTo, effectiveFrom, effectiveTo, page, pageSize]);
 
   const handleView = async (sp: SalesPerson) => {
     try {
@@ -130,8 +141,8 @@ export default function SalesPersonsPage() {
   const totalPages = Math.ceil(totalCount / pageSize);
 
   return (
-    <div className="p-8">
-      <div className="flex justify-between items-center mb-6">
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Sales Person Master</h1>
         {canCreate && (
           <Button onClick={() => setShowCreateModal(true)}>
@@ -141,27 +152,83 @@ export default function SalesPersonsPage() {
         )}
       </div>
 
-      <div className="mb-4 flex gap-4 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-          <Input
-            placeholder="Search by SP ID, Name, URN, Email, Mobile..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="border rounded-md px-3 py-2"
-        >
-          <option value="">All Status</option>
-          <option value="Active">Active</option>
-          <option value="Inactive">Inactive</option>
-          <option value="Exited">Exited</option>
-        </select>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Filters</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                placeholder="Search by SP ID, Name, URN, Email, Mobile..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="border rounded-md px-3 py-2"
+            >
+              <option value="">All Status</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Exited">Exited</option>
+            </select>
+            <Input
+              placeholder="Filter by Branch Name"
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+            />
+            <Input
+              placeholder="Filter by IRDAI URN"
+              value={irdaiUrnFilter}
+              onChange={(e) => setIrdaiUrnFilter(e.target.value)}
+            />
+            <Input
+              type="date"
+              placeholder="Certificate Expiry From"
+              value={certExpiryFrom}
+              onChange={(e) => setCertExpiryFrom(e.target.value)}
+            />
+            <Input
+              type="date"
+              placeholder="Certificate Expiry To"
+              value={certExpiryTo}
+              onChange={(e) => setCertExpiryTo(e.target.value)}
+            />
+            <Input
+              type="date"
+              placeholder="Effective Date From"
+              value={effectiveFrom}
+              onChange={(e) => setEffectiveFrom(e.target.value)}
+            />
+            <Input
+              type="date"
+              placeholder="Effective Date To"
+              value={effectiveTo}
+              onChange={(e) => setEffectiveTo(e.target.value)}
+            />
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearchTerm("");
+                setStatusFilter("");
+                setBranchFilter("");
+                setIrdaiUrnFilter("");
+                setCertExpiryFrom("");
+                setCertExpiryTo("");
+                setEffectiveFrom("");
+                setEffectiveTo("");
+              }}
+            >
+              Clear Filters
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {loading ? (
         <div className="text-center py-8">Loading...</div>
@@ -244,11 +311,26 @@ export default function SalesPersonsPage() {
             </TableBody>
           </Table>
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4">
+          <div className="flex items-center justify-between mt-4">
+            <div className="flex items-center gap-4">
               <div className="text-sm text-muted-foreground">
                 Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, totalCount)} of {totalCount}
               </div>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="border rounded-md px-3 py-1 text-sm"
+              >
+                <option value="10">10 per page</option>
+                <option value="25">25 per page</option>
+                <option value="50">50 per page</option>
+                <option value="100">100 per page</option>
+              </select>
+            </div>
+            {totalPages > 1 && (
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -272,8 +354,8 @@ export default function SalesPersonsPage() {
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </>
       )}
 
