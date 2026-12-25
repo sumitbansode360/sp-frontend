@@ -7,6 +7,7 @@ import {
   Users,
   ChevronRight,
   ChevronLeft,
+  History,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 
@@ -39,6 +40,11 @@ const items = [
     title: "Sales Person Master",
     url: "/salespersons",
     icon: Users,
+  },
+  {
+    title: "Audit Logs",
+    url: "/audit-logs",
+    icon: History,
   },
 ];
 

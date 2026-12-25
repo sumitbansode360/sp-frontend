@@ -264,7 +264,7 @@ export default function SalesPersonsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 w-full max-w-full space-y-4 overflow-hidden">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Sales Person Master</h1>
@@ -277,8 +277,8 @@ export default function SalesPersonsPage() {
         )}
       </div>
 
-      <Card className="border shadow-sm">
-        <CardContent className="space-y-4 p-4 sm:p-5">
+      <Card className="w-full min-w-0 max-w-full border shadow-sm">
+        <CardContent className="min-w-0 space-y-3 p-3 sm:p-4">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2">
               <div className="rounded-md bg-primary/10 p-2 text-primary"><SlidersHorizontal className="h-4 w-4" /></div>
@@ -298,17 +298,19 @@ export default function SalesPersonsPage() {
             </Button>
           </div>
 
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
-              <label className="relative block">
+          <div className="min-w-0 space-y-2.5">
+            <div className="grid min-w-0 grid-cols-1 gap-2.5 xl:grid-cols-3">
+              <label className="block min-w-0">
                 <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Search SP</span>
-                <Search className="pointer-events-none absolute left-3 top-[30px] h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Name, SP ID, URN, email, mobile…"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="h-9 pl-8 text-xs"
-                />
+                <span className="relative block">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Name, SP ID, URN, email, mobile…"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="h-9 w-full pl-9 text-xs"
+                  />
+                </span>
               </label>
               <label className="block">
                 <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Branch (mapped branch)</span>
@@ -330,7 +332,7 @@ export default function SalesPersonsPage() {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[0.8fr_1.1fr_1.1fr]">
+            <div className="grid min-w-0 grid-cols-1 gap-2.5 xl:grid-cols-[0.8fr_1.1fr_1.1fr]">
               <label className="block">
                 <span className="mb-1 block text-[11px] font-medium text-muted-foreground">SP Status</span>
                 <select
@@ -345,21 +347,33 @@ export default function SalesPersonsPage() {
                 </select>
               </label>
 
-              <div className="min-w-0">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Certificate expiry</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input aria-label="Certificate expiry from" type="date" value={certExpiryFrom} max={certExpiryTo || undefined} onChange={(e) => { setCertExpiryFrom(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
-                  <Input aria-label="Certificate expiry to" type="date" value={certExpiryTo} min={certExpiryFrom || undefined} onChange={(e) => { setCertExpiryTo(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
+              <fieldset className="min-w-0 rounded-lg border border-border/80 bg-muted/30 p-2">
+                <legend className="px-1 text-[11px] font-semibold text-foreground">Certificate expiry</legend>
+                <div className="grid min-w-0 grid-cols-2 gap-2">
+                  <label className="min-w-0 space-y-1">
+                    <span className="block text-[10px] text-muted-foreground">From</span>
+                    <Input aria-label="Certificate expiry from" type="date" value={certExpiryFrom} max={certExpiryTo || undefined} onChange={(e) => { setCertExpiryFrom(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
+                  </label>
+                  <label className="min-w-0 space-y-1">
+                    <span className="block text-[10px] text-muted-foreground">To</span>
+                    <Input aria-label="Certificate expiry to" type="date" value={certExpiryTo} min={certExpiryFrom || undefined} onChange={(e) => { setCertExpiryTo(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
+                  </label>
                 </div>
-              </div>
+              </fieldset>
 
-              <div className="min-w-0">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Effective date</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input aria-label="Effective date from" type="date" value={effectiveFrom} max={effectiveTo || undefined} onChange={(e) => { setEffectiveFrom(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
-                  <Input aria-label="Effective date to" type="date" value={effectiveTo} min={effectiveFrom || undefined} onChange={(e) => { setEffectiveTo(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
+              <fieldset className="min-w-0 rounded-lg border border-border/80 bg-muted/30 p-2">
+                <legend className="px-1 text-[11px] font-semibold text-foreground">Effective date</legend>
+                <div className="grid min-w-0 grid-cols-2 gap-2">
+                  <label className="min-w-0 space-y-1">
+                    <span className="block text-[10px] text-muted-foreground">From</span>
+                    <Input aria-label="Effective date from" type="date" value={effectiveFrom} max={effectiveTo || undefined} onChange={(e) => { setEffectiveFrom(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
+                  </label>
+                  <label className="min-w-0 space-y-1">
+                    <span className="block text-[10px] text-muted-foreground">To</span>
+                    <Input aria-label="Effective date to" type="date" value={effectiveTo} min={effectiveFrom || undefined} onChange={(e) => { setEffectiveTo(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
+                  </label>
                 </div>
-              </div>
+              </fieldset>
             </div>
           </div>
 
@@ -367,7 +381,7 @@ export default function SalesPersonsPage() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="flex w-full min-w-0 max-w-full flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="font-medium text-foreground">Rows per page</span>
           <select
@@ -384,8 +398,8 @@ export default function SalesPersonsPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden border shadow-sm">
-        <div className="flex flex-col justify-between gap-2 border-b px-4 py-3 sm:flex-row sm:items-center">
+      <Card className="w-full min-w-0 max-w-full overflow-hidden border shadow-sm">
+        <div className="flex min-w-0 flex-col justify-between gap-2 border-b px-4 py-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-muted-foreground" />
             <h2 className="text-sm font-semibold">Salesperson records</h2>
@@ -394,23 +408,23 @@ export default function SalesPersonsPage() {
           <div className="text-xs text-muted-foreground">Showing {showingStart}–{showingEnd} of {totalCount}</div>
         </div>
 
-        <div className="w-full overflow-x-auto">
-          <Table>
+        <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
+          <Table className="min-w-[1480px] table-fixed">
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-14 whitespace-nowrap text-xs">Sr No</TableHead>
-                <TableHead className="min-w-[170px] whitespace-nowrap text-xs">Branch</TableHead>
-                <TableHead className="min-w-[190px] whitespace-nowrap text-xs">SP Name</TableHead>
-                <TableHead className="min-w-[125px] whitespace-nowrap text-xs">Employee No</TableHead>
-                <TableHead className="min-w-[115px] whitespace-nowrap text-xs">Training ID</TableHead>
-                <TableHead className="min-w-[135px] whitespace-nowrap text-xs">URN No</TableHead>
-                <TableHead className="min-w-[125px] whitespace-nowrap text-xs">Valid Upto Date</TableHead>
-                <TableHead className="min-w-[200px] whitespace-nowrap text-xs">E-mail Id</TableHead>
-                <TableHead className="min-w-[120px] whitespace-nowrap text-xs">Phone Number</TableHead>
-                <TableHead className="min-w-[135px] whitespace-nowrap text-xs">Aadhar Number</TableHead>
-                <TableHead className="min-w-[120px] whitespace-nowrap text-xs">PAN Number</TableHead>
-                <TableHead className="min-w-[115px] whitespace-nowrap text-xs">PAN Signature</TableHead>
-                <TableHead className="sticky right-0 z-10 min-w-[120px] whitespace-nowrap bg-muted/90 text-right text-xs">Actions</TableHead>
+                <TableHead className="w-[58px] whitespace-nowrap text-xs">Sr No</TableHead>
+                <TableHead className="w-[170px] whitespace-nowrap text-xs">Branch</TableHead>
+                <TableHead className="w-[190px] whitespace-nowrap text-xs">SP Name</TableHead>
+                <TableHead className="w-[125px] whitespace-nowrap text-xs">Employee No</TableHead>
+                <TableHead className="w-[115px] whitespace-nowrap text-xs">Training ID</TableHead>
+                <TableHead className="w-[135px] whitespace-nowrap text-xs">URN No</TableHead>
+                <TableHead className="w-[125px] whitespace-nowrap text-xs">Valid Upto Date</TableHead>
+                <TableHead className="w-[200px] whitespace-nowrap text-xs">E-mail Id</TableHead>
+                <TableHead className="w-[120px] whitespace-nowrap text-xs">Phone Number</TableHead>
+                <TableHead className="w-[135px] whitespace-nowrap text-xs">Aadhar Number</TableHead>
+                <TableHead className="w-[120px] whitespace-nowrap text-xs">PAN Number</TableHead>
+                <TableHead className="w-[115px] whitespace-nowrap text-xs">PAN Signature</TableHead>
+                <TableHead className="w-[120px] whitespace-nowrap border-l border-border/60 bg-muted/40 text-right text-xs">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -449,7 +463,7 @@ export default function SalesPersonsPage() {
                       </Button>
                     ) : <span className="text-xs text-muted-foreground">—</span>}
                   </TableCell>
-                  <TableCell className="sticky right-0 z-10 bg-background text-right">
+                  <TableCell className="border-l border-border/60 bg-inherit text-right">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon" className="h-8 w-8" title="View details" onClick={() => handleView(sp)}><Eye className="h-4 w-4" /></Button>
                       {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit SP" onClick={() => handleEdit(sp)}><Pencil className="h-4 w-4" /></Button>}
@@ -462,7 +476,7 @@ export default function SalesPersonsPage() {
           </Table>
         </div>
 
-        <div className="flex flex-col justify-between gap-3 border-t px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-col justify-between gap-3 border-t px-4 py-3 sm:flex-row sm:items-center">
           <div className="text-xs text-muted-foreground">{showingStart}–{showingEnd} of {totalCount} records</div>
           <div className="flex items-center gap-2">
             <span className="mr-1 text-xs text-muted-foreground">Page {Math.min(page, Math.max(totalPages, 1))} of {Math.max(totalPages, 1)}</span>
