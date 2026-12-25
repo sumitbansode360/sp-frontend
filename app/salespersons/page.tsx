@@ -9,12 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, FileImage } from "lucide-react";
 import { toast } from "sonner";
 import SPCreateModal from "@/components/SPCreateModal";
 import SPDetailModal from "@/components/SPDetailModal";
 import SPEditModal from "@/components/SPEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 export default function SalesPersonsPage() {
   const { isAuthenticated, hasPermission } = useAuth();
@@ -38,6 +39,9 @@ export default function SalesPersonsPage() {
   const [selectedSP, setSelectedSP] = useState<SalesPerson | null>(null);
   const [spToDelete, setSpToDelete] = useState<SalesPerson | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [panPreviewOpen, setPanPreviewOpen] = useState(false);
+  const [panPreviewUrl, setPanPreviewUrl] = useState<string | null>(null);
+  const [panPreviewLoading, setPanPreviewLoading] = useState(false);
 
   const canCreate = hasPermission('add_salesperson');
   const canEdit = hasPermission('change_salesperson');
@@ -121,6 +125,34 @@ export default function SalesPersonsPage() {
     setShowDeleteModal(true);
   };
 
+  const handlePanPreview = async (sp: SalesPerson) => {
+    if (!sp.has_pan_card) {
+      toast.error('No PAN card uploaded');
+      return;
+    }
+
+    setPanPreviewLoading(true);
+    try {
+      const blob = await salespersonsApi.downloadPanCard(sp.id);
+      const url = window.URL.createObjectURL(blob);
+      setPanPreviewUrl(url);
+      setPanPreviewOpen(true);
+    } catch (error) {
+      console.error('Error fetching PAN card:', error);
+      toast.error('Failed to load PAN card');
+    } finally {
+      setPanPreviewLoading(false);
+    }
+  };
+
+  const closePanPreview = () => {
+    if (panPreviewUrl) {
+      window.URL.revokeObjectURL(panPreviewUrl);
+      setPanPreviewUrl(null);
+    }
+    setPanPreviewOpen(false);
+  };
+
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
       case 'Active':
@@ -161,7 +193,7 @@ export default function SalesPersonsPage() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
-                placeholder="Search by SP ID, Name, URN, Email, Mobile..."
+                placeholder="Search by SP ID, First Name, Last Name, URN, Email, Mobile..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -237,44 +269,54 @@ export default function SalesPersonsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>SP ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>IRDAI URN</TableHead>
-                <TableHead>Mobile</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Branches</TableHead>
+                <TableHead>Sr No</TableHead>
+                <TableHead>Branch</TableHead>
+                <TableHead>SP Name</TableHead>
+                <TableHead>Employee No</TableHead>
+                <TableHead>Training ID</TableHead>
+                <TableHead>URN No</TableHead>
+                <TableHead>Valid Upto Date</TableHead>
+                <TableHead>Email id</TableHead>
+                <TableHead>Phone Number</TableHead>
+                <TableHead>Aadhar Number</TableHead>
+                <TableHead>PAN Number</TableHead>
+                <TableHead>PAN Signature</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {salespersons.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8">
+                  <TableCell colSpan={13} className="text-center py-8">
                     No salespersons found
                   </TableCell>
                 </TableRow>
               ) : (
-                salespersons.map((sp) => (
+                salespersons.map((sp, index) => (
                   <TableRow key={sp.id}>
-                    <TableCell className="font-medium">{sp.sp_unique_id}</TableCell>
-                    <TableCell>{sp.sp_name}</TableCell>
+                    <TableCell className="font-medium">{((page - 1) * pageSize) + index + 1}</TableCell>
+                    <TableCell>{sp.current_working_branch || '-'}</TableCell>
+                    <TableCell className="font-medium">{sp.sp_name || `${sp.first_name} ${sp.middle_name || ''} ${sp.last_name}`.trim()}</TableCell>
+                    <TableCell>{sp.sp_unique_id}</TableCell>
+                    <TableCell>{sp.training_id || '-'}</TableCell>
                     <TableCell>{sp.irdai_urn}</TableCell>
-                    <TableCell>{sp.mobile_number}</TableCell>
+                    <TableCell>{new Date(sp.certificate_expiry_date).toLocaleDateString()}</TableCell>
                     <TableCell>{sp.email_id}</TableCell>
+                    <TableCell>{sp.mobile_number}</TableCell>
+                    <TableCell>{sp.aadhaar_number}</TableCell>
+                    <TableCell>{sp.pan_number}</TableCell>
                     <TableCell>
-                      <Badge variant={getStatusBadgeVariant(sp.status)}>
-                        {sp.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {sp.branches?.map((branch) => (
-                          <Badge key={branch} variant="outline" className="text-xs">
-                            {branch}
-                          </Badge>
-                        ))}
-                      </div>
+                      {sp.has_pan_card ? (
+                        <button
+                          onClick={() => handlePanPreview(sp)}
+                          className="cursor-pointer hover:opacity-80 transition-opacity"
+                          title="Click to view PAN card"
+                        >
+                          <FileImage className="h-5 w-5 text-blue-600" />
+                        </button>
+                      ) : (
+                        <span className="text-gray-400 text-sm">N/A</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
@@ -401,10 +443,26 @@ export default function SalesPersonsPage() {
           onConfirm={handleDelete}
           title="Delete Sales Person"
           description="Are you sure you want to delete this sales person? This action cannot be undone."
-          itemName={`${spToDelete.sp_unique_id} - ${spToDelete.sp_name}`}
+          itemName={`${spToDelete.sp_unique_id} - ${spToDelete.sp_name || `${spToDelete.first_name} ${spToDelete.middle_name || ''} ${spToDelete.last_name}`.trim()}`}
           loading={deleting}
         />
       )}
+
+      <Dialog open={panPreviewOpen} onOpenChange={closePanPreview}>
+        <DialogContent className="max-w-4xl">
+          <div className="flex flex-col items-center">
+            {panPreviewLoading ? (
+              <div className="text-center py-8">Loading PAN card...</div>
+            ) : panPreviewUrl ? (
+              <img
+                src={panPreviewUrl}
+                alt="PAN Card"
+                className="max-w-full max-h-[85vh] object-contain"
+              />
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

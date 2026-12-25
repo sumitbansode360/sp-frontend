@@ -17,7 +17,10 @@ export interface BranchMappingListResponse {
 export interface SalesPerson {
   id: string;
   sp_unique_id: string;
-  sp_name: string;
+  first_name: string;
+  middle_name?: string;
+  last_name: string;
+  sp_name?: string; // Computed full name for backward compatibility
   irdai_urn: string;
   certificate_expiry_date: string;
   effective_date: string;
@@ -29,13 +32,18 @@ export interface SalesPerson {
   has_pan_card: boolean;
   branches?: string[]; // For list view - active branch names only
   branch_mappings?: BranchMapping[]; // For detail view - full history
+  training_id?: string;
+  current_working_branch?: string;
+  current_working_branch_code?: string;
   created_at: string;
   updated_at: string;
 }
 
 export interface SalesPersonCreateRequest {
   sp_unique_id: string;
-  sp_name: string;
+  first_name: string;
+  middle_name?: string;
+  last_name: string;
   irdai_urn: string;
   certificate_expiry_date: string;
   effective_date: string;
@@ -46,10 +54,13 @@ export interface SalesPersonCreateRequest {
   aadhaar_number: string;
   branches: string[];
   pan_card?: File;
+  current_working_branch?: string;
 }
 
 export interface SalesPersonUpdateRequest {
-  sp_name?: string;
+  first_name?: string;
+  middle_name?: string;
+  last_name?: string;
   irdai_urn?: string;
   certificate_expiry_date?: string;
   effective_date?: string;
@@ -60,6 +71,8 @@ export interface SalesPersonUpdateRequest {
   aadhaar_number?: string;
   branches?: string[];
   pan_card?: File;
+  training_id?: string;
+  current_working_branch?: string;
 }
 
 export interface SalesPersonListResponse {

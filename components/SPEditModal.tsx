@@ -13,10 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import BranchSelect from "@/components/BranchSelect";
 import { SalesPerson } from "@/types/salesperson";
-import { Upload } from "lucide-react";
+import { Upload, ChevronDown } from "lucide-react";
 
 interface SPEditModalProps {
   salesperson: SalesPerson;
@@ -26,7 +27,9 @@ interface SPEditModalProps {
 
 export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditModalProps) {
   const [formData, setFormData] = useState({
-    sp_name: salesperson.sp_name,
+    first_name: salesperson.first_name || '',
+    middle_name: salesperson.middle_name || '',
+    last_name: salesperson.last_name || '',
     irdai_urn: salesperson.irdai_urn,
     certificate_expiry_date: salesperson.certificate_expiry_date.split('T')[0],
     effective_date: salesperson.effective_date.split('T')[0],
@@ -35,13 +38,20 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
     status: salesperson.status,
     pan_number: salesperson.pan_number, // Masked value
     aadhaar_number: salesperson.aadhaar_number, // Masked value
+    training_id: salesperson.training_id || '',
+    current_working_branch: salesperson.current_working_branch || '',
   });
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [panCardFile, setPanCardFile] = useState<File | null>(null);
+  const [panPreviewUrl, setPanPreviewUrl] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [showWarning, setShowWarning] = useState(false);
   const [warningConfirmed, setWarningConfirmed] = useState(false);
+  const [branches, setBranches] = useState<any[]>([]);
+  const [showBranchDropdown, setShowBranchDropdown] = useState(false);
+  const [workingBranchOpen, setWorkingBranchOpen] = useState(false);
+  const [workingBranchSearch, setWorkingBranchSearch] = useState('');
 
   useEffect(() => {
     // Extract active branches from the salesperson's branch_mappings
@@ -53,6 +63,18 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
     } else if (salesperson.branches) {
       setSelectedBranches(salesperson.branches);
     }
+
+    // Fetch branches for current_working_branch dropdown
+    const fetchBranches = async () => {
+      try {
+        const { branchesApi } = await import('@/lib/api');
+        const response = await branchesApi.list({ page_size: 1000 });
+        setBranches(response.results.filter((b: any) => b.is_active));
+      } catch (error) {
+        console.error('Error fetching branches:', error);
+      }
+    };
+    fetchBranches();
   }, [salesperson]);
 
   useEffect(() => {
@@ -68,8 +90,11 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
   const validate = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.sp_name.trim()) {
-      newErrors.sp_name = 'SP Name is required';
+    if (!formData.first_name.trim()) {
+      newErrors.first_name = 'First Name is required';
+    }
+    if (!formData.last_name.trim()) {
+      newErrors.last_name = 'Last Name is required';
     }
     if (!formData.irdai_urn.trim()) {
       newErrors.irdai_urn = 'IRDAI URN is required';
@@ -136,6 +161,17 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
       }
       setPanCardFile(file);
       setErrors({ ...errors, pan_card: '' });
+      // Create preview URL
+      const url = URL.createObjectURL(file);
+      setPanPreviewUrl(url);
+    }
+  };
+
+  const handlePanCardCancel = () => {
+    setPanCardFile(null);
+    if (panPreviewUrl) {
+      URL.revokeObjectURL(panPreviewUrl);
+      setPanPreviewUrl(null);
     }
   };
 
@@ -154,7 +190,9 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
     setLoading(true);
     try {
       const payload: any = {
-        sp_name: formData.sp_name,
+        first_name: formData.first_name,
+        middle_name: formData.middle_name || null,
+        last_name: formData.last_name,
         irdai_urn: formData.irdai_urn,
         certificate_expiry_date: formData.certificate_expiry_date,
         effective_date: formData.effective_date,
@@ -170,6 +208,16 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
       }
       if (formData.aadhaar_number && !formData.aadhaar_number.startsWith('X')) {
         payload.aadhaar_number = formData.aadhaar_number;
+      }
+
+      // Include training_id if it has a value
+      if (formData.training_id) {
+        payload.training_id = formData.training_id;
+      }
+
+      // Include current_working_branch if it has a value
+      if (formData.current_working_branch) {
+        payload.current_working_branch = formData.current_working_branch;
       }
 
       await salespersonsApi.update(salesperson.id, payload);
@@ -202,7 +250,7 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Sales Person</DialogTitle>
           <DialogDescription>
@@ -210,7 +258,7 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
+          <div className="grid gap-3 py-2">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="sp_unique_id">SP Unique ID</Label>
@@ -223,15 +271,113 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
                 <p className="text-xs text-muted-foreground mt-1">Cannot be changed</p>
               </div>
               <div>
-                <Label htmlFor="sp_name">SP Name *</Label>
+                <Label htmlFor="first_name">First Name *</Label>
                 <Input
-                  id="sp_name"
-                  value={formData.sp_name}
-                  onChange={(e) => setFormData({ ...formData, sp_name: e.target.value })}
-                  className={errors.sp_name ? 'border-red-500' : ''}
+                  id="first_name"
+                  value={formData.first_name}
+                  onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                  className={errors.first_name ? 'border-red-500' : ''}
                 />
-                {errors.sp_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.sp_name}</p>
+                {errors.first_name && (
+                  <p className="text-sm text-red-500 mt-1">{errors.first_name}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="middle_name">Middle Name (Optional)</Label>
+                <Input
+                  id="middle_name"
+                  value={formData.middle_name}
+                  onChange={(e) => setFormData({ ...formData, middle_name: e.target.value })}
+                  className={errors.middle_name ? 'border-red-500' : ''}
+                />
+                {errors.middle_name && (
+                  <p className="text-sm text-red-500 mt-1">{errors.middle_name}</p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="last_name">Last Name *</Label>
+                <Input
+                  id="last_name"
+                  value={formData.last_name}
+                  onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                  className={errors.last_name ? 'border-red-500' : ''}
+                />
+                {errors.last_name && (
+                  <p className="text-sm text-red-500 mt-1">{errors.last_name}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="training_id">Training ID</Label>
+              <Input
+                id="training_id"
+                value={formData.training_id}
+                onChange={(e) => setFormData({ ...formData, training_id: e.target.value })}
+                className={errors.training_id ? 'border-red-500' : ''}
+              />
+              {errors.training_id && (
+                <p className="text-sm text-red-500 mt-1">{errors.training_id}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="current_working_branch">Working Branch</Label>
+                <Popover open={workingBranchOpen} onOpenChange={setWorkingBranchOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      {formData.current_working_branch || "Select branch..."}
+                      <ChevronDown className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0 z-50" align="start" side="bottom" sideOffset={4}>
+                    <div className="p-2">
+                      <Input
+                        placeholder="Search branch..."
+                        value={workingBranchSearch}
+                        onChange={(e) => setWorkingBranchSearch(e.target.value)}
+                        className="mb-2"
+                      />
+                      <div className="max-h-48 overflow-y-auto">
+                        {branches
+                          .filter(b => b.branch_name.toLowerCase().includes(workingBranchSearch.toLowerCase()))
+                          .map((branch) => (
+                            <button
+                              key={branch.id}
+                              type="button"
+                              onClick={() => {
+                                setFormData({ ...formData, current_working_branch: branch.branch_name });
+                                setWorkingBranchOpen(false);
+                                setWorkingBranchSearch('');
+                              }}
+                              className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded"
+                            >
+                              {branch.branch_name} {branch.branch_code ? `(${branch.branch_code})` : ''}
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+                {errors.current_working_branch && (
+                  <p className="text-sm text-red-500 mt-1">{errors.current_working_branch}</p>
+                )}
+              </div>
+              <div>
+                <Label>Branches *</Label>
+                <BranchSelect
+                  selectedBranches={selectedBranches}
+                  onBranchesChange={setSelectedBranches}
+                />
+                {errors.branches && (
+                  <p className="text-sm text-red-500 mt-1">{errors.branches}</p>
                 )}
               </div>
             </div>
@@ -368,42 +514,47 @@ export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditM
 
             <div>
               <Label htmlFor="pan_card">Update PAN Card (Optional)</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="pan_card"
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png"
-                  onChange={handlePanCardChange}
-                  className={errors.pan_card ? 'border-red-500' : ''}
-                />
-                <Upload className="h-4 w-4 text-gray-400" />
-              </div>
+              {panPreviewUrl ? (
+                <div className="mt-2 p-4 border rounded-lg bg-gray-50">
+                  <img
+                    src={panPreviewUrl}
+                    alt="PAN Card Preview"
+                    className="max-w-full max-h-96 object-contain mx-auto"
+                  />
+                  <div className="flex justify-between items-center mt-2">
+                    <p className="text-sm text-muted-foreground">
+                      {panCardFile?.name} ({panCardFile ? (panCardFile.size / 1024).toFixed(1) : 0} KB)
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handlePanCardCancel}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="pan_card"
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png"
+                    onChange={handlePanCardChange}
+                    className={errors.pan_card ? 'border-red-500' : ''}
+                  />
+                  <Upload className="h-4 w-4 text-gray-400" />
+                </div>
+              )}
               {errors.pan_card && (
                 <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
-              )}
-              {panCardFile && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  Selected: {panCardFile.name} ({(panCardFile.size / 1024).toFixed(1)} KB)
-                </p>
               )}
               {salesperson.has_pan_card && !panCardFile && (
                 <p className="text-xs text-muted-foreground mt-1">Current: PAN card already uploaded</p>
               )}
               <p className="text-xs text-muted-foreground">Max file size: 2MB. Formats: JPG, PNG</p>
             </div>
-
-            {formData.status === 'Active' && (
-              <div>
-                <Label>Branches *</Label>
-                <BranchSelect
-                  selectedBranches={selectedBranches}
-                  onBranchesChange={setSelectedBranches}
-                />
-                {errors.branches && (
-                  <p className="text-sm text-red-500 mt-1">{errors.branches}</p>
-                )}
-              </div>
-            )}
 
             {formData.status !== 'Active' && (
               <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">

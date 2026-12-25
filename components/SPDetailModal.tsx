@@ -77,8 +77,28 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
               <p className="text-lg font-semibold">{salesperson.sp_unique_id}</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-500">SP Name</p>
-              <p className="text-lg font-semibold">{salesperson.sp_name}</p>
+              <p className="text-sm font-medium text-gray-500">Full Name</p>
+              <p className="text-lg font-semibold">{salesperson.sp_name || `${salesperson.first_name} ${salesperson.middle_name || ''} ${salesperson.last_name}`.trim()}</p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500">First Name</p>
+              <p className="text-lg font-semibold">{salesperson.first_name || '-'}</p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500">Middle Name</p>
+              <p className="text-lg">{salesperson.middle_name || '-'}</p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500">Last Name</p>
+              <p className="text-lg font-semibold">{salesperson.last_name || '-'}</p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500">Training ID</p>
+              <p className="text-lg">{salesperson.training_id || '-'}</p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500">Working Branch</p>
+              <p className="text-lg">{salesperson.current_working_branch || '-'}</p>
             </div>
             <div>
               <p className="text-sm font-medium text-gray-500">IRDAI URN</p>
