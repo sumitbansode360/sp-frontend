@@ -6,10 +6,15 @@ import { salespersonsApi } from "@/lib/api";
 import { SalesPerson } from "@/types/salesperson";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, FileImage } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight,
+  FileImage, Download, SlidersHorizontal, RotateCcw, Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import SPCreateModal from "@/components/SPCreateModal";
 import SPDetailModal from "@/components/SPDetailModal";
@@ -17,13 +22,29 @@ import SPEditModal from "@/components/SPEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
+const formatDate = (value?: string | null) => {
+  if (!value) return "—";
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+};
+
+const csvCell = (value: unknown) => {
+  const text = value == null ? "" : String(value);
+  return `"${text.replace(/"/g, '""')}"`;
+};
+
 export default function SalesPersonsPage() {
   const { isAuthenticated, hasPermission } = useAuth();
   const [salespersons, setSalespersons] = useState<SalesPerson[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("");
-  const [branchFilter, setBranchFilter] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedBranch, setDebouncedBranch] = useState("");
+  const [debouncedUrn, setDebouncedUrn] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [branchFilter, setBranchFilter] = useState("");
   const [irdaiUrnFilter, setIrdaiUrnFilter] = useState("");
   const [certExpiryFrom, setCertExpiryFrom] = useState("");
   const [certExpiryTo, setCertExpiryTo] = useState("");
@@ -43,42 +64,60 @@ export default function SalesPersonsPage() {
   const [panPreviewUrl, setPanPreviewUrl] = useState<string | null>(null);
   const [panPreviewLoading, setPanPreviewLoading] = useState(false);
 
-  const canCreate = hasPermission('add_salesperson');
-  const canEdit = hasPermission('change_salesperson');
-  const canDelete = hasPermission('delete_salesperson');
+  const canCreate = hasPermission("add_salesperson");
+  const canEdit = hasPermission("change_salesperson");
+  const canDelete = hasPermission("delete_salesperson");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+      setDebouncedBranch(branchFilter.trim());
+      setDebouncedUrn(irdaiUrnFilter.trim());
+      setPage(1);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, branchFilter, irdaiUrnFilter]);
 
   const fetchSalesPersons = async () => {
     try {
       setLoading(true);
-      const params: any = {
-        page,
-        page_size: pageSize,
-      };
-      if (searchTerm) params.search = searchTerm;
-      if (statusFilter) params.status = statusFilter;
-      if (branchFilter) params.branch = branchFilter;
-      if (irdaiUrnFilter) params.irdai_urn = irdaiUrnFilter;
-      if (certExpiryFrom) params.certificate_expiry_date__gte = certExpiryFrom;
-      if (certExpiryTo) params.certificate_expiry_date__lte = certExpiryTo;
-      if (effectiveFrom) params.effective_date__gte = effectiveFrom;
-      if (effectiveTo) params.effective_date__lte = effectiveTo;
-
-      const response = await salespersonsApi.list(params);
+      const response = await salespersonsApi.list(buildListParams(page, pageSize));
       setSalespersons(response.results);
       setTotalCount(response.count);
     } catch (error) {
-      console.error('Error fetching salespersons:', error);
-      toast.error('Failed to fetch salespersons');
+      console.error("Error fetching salespersons:", error);
+      toast.error("Failed to fetch salespersons");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchSalesPersons();
-    }
-  }, [isAuthenticated, searchTerm, statusFilter, branchFilter, irdaiUrnFilter, certExpiryFrom, certExpiryTo, effectiveFrom, effectiveTo, page, pageSize]);
+    if (isAuthenticated) fetchSalesPersons();
+  }, [
+    isAuthenticated, debouncedSearch, statusFilter, debouncedBranch, debouncedUrn,
+    certExpiryFrom, certExpiryTo, effectiveFrom, effectiveTo, page, pageSize,
+  ]);
+
+  const activeFilterCount = [
+    debouncedSearch, statusFilter, branchFilter.trim(), irdaiUrnFilter.trim(),
+    certExpiryFrom, certExpiryTo, effectiveFrom, effectiveTo,
+  ].filter(Boolean).length;
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setDebouncedSearch("");
+    setDebouncedBranch("");
+    setDebouncedUrn("");
+    setStatusFilter("");
+    setBranchFilter("");
+    setIrdaiUrnFilter("");
+    setCertExpiryFrom("");
+    setCertExpiryTo("");
+    setEffectiveFrom("");
+    setEffectiveTo("");
+    setPage(1);
+  };
 
   const handleView = async (sp: SalesPerson) => {
     try {
@@ -86,8 +125,8 @@ export default function SalesPersonsPage() {
       setSelectedSP(response);
       setShowDetailModal(true);
     } catch (error) {
-      console.error('Error fetching salesperson details:', error);
-      toast.error('Failed to fetch salesperson details');
+      console.error("Error fetching salesperson details:", error);
+      toast.error("Failed to fetch salesperson details");
     }
   };
 
@@ -97,40 +136,33 @@ export default function SalesPersonsPage() {
       setSelectedSP(response);
       setShowEditModal(true);
     } catch (error) {
-      console.error('Error fetching salesperson details:', error);
-      toast.error('Failed to fetch salesperson details');
+      console.error("Error fetching salesperson details:", error);
+      toast.error("Failed to fetch salesperson details");
     }
   };
 
   const handleDelete = async () => {
     if (!spToDelete) return;
-
     setDeleting(true);
     try {
       await salespersonsApi.delete(spToDelete.id);
-      toast.success('Sales Person deleted successfully');
+      toast.success("Sales Person deleted successfully");
       setShowDeleteModal(false);
       setSpToDelete(null);
       fetchSalesPersons();
     } catch (error) {
-      console.error('Error deleting salesperson:', error);
-      toast.error('Failed to delete sales person');
+      console.error("Error deleting salesperson:", error);
+      toast.error("Failed to delete sales person");
     } finally {
       setDeleting(false);
     }
   };
 
-  const openDeleteModal = (sp: SalesPerson) => {
-    setSpToDelete(sp);
-    setShowDeleteModal(true);
-  };
-
   const handlePanPreview = async (sp: SalesPerson) => {
     if (!sp.has_pan_card) {
-      toast.error('No PAN card uploaded');
+      toast.error("No PAN card uploaded");
       return;
     }
-
     setPanPreviewLoading(true);
     try {
       const blob = await salespersonsApi.downloadPanCard(sp.id);
@@ -138,8 +170,8 @@ export default function SalesPersonsPage() {
       setPanPreviewUrl(url);
       setPanPreviewOpen(true);
     } catch (error) {
-      console.error('Error fetching PAN card:', error);
-      toast.error('Failed to load PAN card');
+      console.error("Error fetching PAN card:", error);
+      toast.error("Failed to load PAN card");
     } finally {
       setPanPreviewLoading(false);
     }
@@ -153,289 +185,300 @@ export default function SalesPersonsPage() {
     setPanPreviewOpen(false);
   };
 
-  const getStatusBadgeVariant = (status: string) => {
-    switch (status) {
-      case 'Active':
-        return 'default';
-      case 'Inactive':
-        return 'secondary';
-      case 'Exited':
-        return 'destructive';
-      default:
-        return 'secondary';
+  const buildListParams = (targetPage: number, targetPageSize: number) => {
+    const params: Record<string, unknown> = {
+      page: targetPage,
+      page_size: targetPageSize,
+    };
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (statusFilter) params.status = statusFilter;
+    if (debouncedBranch) params.branch = debouncedBranch;
+    if (debouncedUrn) params.irdai_urn__icontains = debouncedUrn;
+    if (certExpiryFrom) params.certificate_expiry_date__gte = certExpiryFrom;
+    if (certExpiryTo) params.certificate_expiry_date__lte = certExpiryTo;
+    if (effectiveFrom) params.effective_date__gte = effectiveFrom;
+    if (effectiveTo) params.effective_date__lte = effectiveTo;
+    return params;
+  };
+
+  const exportCurrentRows = async () => {
+    if (!totalCount) {
+      toast.error("There are no records to export.");
+      return;
+    }
+
+    try {
+      toast.info("Preparing Excel-compatible export…");
+      const exportPageSize = 100;
+      const firstPage = await salespersonsApi.list(buildListParams(1, exportPageSize));
+      const allRows = [...firstPage.results];
+      const pages = Math.ceil(firstPage.count / exportPageSize);
+
+      for (let currentPage = 2; currentPage <= pages; currentPage += 1) {
+        const response = await salespersonsApi.list(buildListParams(currentPage, exportPageSize));
+        allRows.push(...response.results);
+      }
+
+      const headers = [
+        "Sr No", "Branch", "SP Name", "Employee No", "Training ID", "URN No",
+        "Valid Upto Date", "E-mail Id", "Phone Number", "Aadhar Number",
+        "PAN Number", "PAN Signature",
+      ];
+      const rows = allRows.map((sp, index) => [
+        index + 1,
+        sp.current_working_branch || "",
+        [sp.first_name, sp.middle_name, sp.last_name].filter(Boolean).join(" "),
+        sp.sp_unique_id,
+        sp.training_id || "",
+        sp.irdai_urn || "",
+        sp.certificate_expiry_date || "",
+        sp.email_id || "",
+        sp.mobile_number || "",
+        sp.aadhaar_number || "",
+        sp.pan_number || "",
+        sp.has_pan_card ? "Uploaded" : "Not uploaded",
+      ]);
+      const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `sales-persons-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(`${allRows.length} filtered SP records exported. Open the file in Excel.`);
+    } catch (error) {
+      console.error("Error exporting salespersons:", error);
+      toast.error("Unable to export salesperson records.");
     }
   };
 
+  const totalPages = Math.ceil(totalCount / pageSize);
+  const showingStart = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
+  const showingEnd = Math.min(page * pageSize, totalCount);
+
   if (!isAuthenticated) {
-    return <div className="p-8">Please login to view salespersons.</div>;
+    return <div className="p-8 text-sm text-muted-foreground">Please login to view salespersons.</div>;
   }
 
-  const totalPages = Math.ceil(totalCount / pageSize);
-
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Sales Person Master</h1>
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Sales Person Master</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Manage salesperson profiles, branch assignments and regulatory details.</p>
+        </div>
         {canCreate && (
           <Button onClick={() => setShowCreateModal(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Create Sales Person
+            <Plus className="mr-2 h-4 w-4" /> Create Sales Person
           </Button>
         )}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search by SP ID, First Name, Last Name, URN, Email, Mobile..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+      <Card className="border shadow-sm">
+        <CardContent className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2">
+              <div className="rounded-md bg-primary/10 p-2 text-primary"><SlidersHorizontal className="h-4 w-4" /></div>
+              <div>
+                <h2 className="text-sm font-semibold">Search & filters</h2>
+                <p className="text-xs text-muted-foreground">Refine the SP list using the fields below.</p>
+              </div>
+              {activeFilterCount > 0 && <Badge className="ml-1">{activeFilterCount} active</Badge>}
             </div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="border rounded-md px-3 py-2"
-            >
-              <option value="">All Status</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-              <option value="Exited">Exited</option>
-            </select>
-            <Input
-              placeholder="Filter by Branch Name"
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-            />
-            <Input
-              placeholder="Filter by IRDAI URN"
-              value={irdaiUrnFilter}
-              onChange={(e) => setIrdaiUrnFilter(e.target.value)}
-            />
-            <Input
-              type="date"
-              placeholder="Certificate Expiry From"
-              value={certExpiryFrom}
-              onChange={(e) => setCertExpiryFrom(e.target.value)}
-            />
-            <Input
-              type="date"
-              placeholder="Certificate Expiry To"
-              value={certExpiryTo}
-              onChange={(e) => setCertExpiryTo(e.target.value)}
-            />
-            <Input
-              type="date"
-              placeholder="Effective Date From"
-              value={effectiveFrom}
-              onChange={(e) => setEffectiveFrom(e.target.value)}
-            />
-            <Input
-              type="date"
-              placeholder="Effective Date To"
-              value={effectiveTo}
-              onChange={(e) => setEffectiveTo(e.target.value)}
-            />
             <Button
+              type="button"
               variant="outline"
-              onClick={() => {
-                setSearchTerm("");
-                setStatusFilter("");
-                setBranchFilter("");
-                setIrdaiUrnFilter("");
-                setCertExpiryFrom("");
-                setCertExpiryTo("");
-                setEffectiveFrom("");
-                setEffectiveTo("");
-              }}
+              onClick={clearFilters}
+              className="h-8 border-input bg-background font-medium text-foreground shadow-sm hover:bg-muted"
             >
-              Clear Filters
+              <RotateCcw className="mr-2 h-3.5 w-3.5" /> Clear filters
             </Button>
           </div>
+
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
+              <label className="relative block">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Search SP</span>
+                <Search className="pointer-events-none absolute left-3 top-[30px] h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Name, SP ID, URN, email, mobile…"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="h-9 pl-8 text-xs"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Branch (mapped branch)</span>
+                <Input
+                  value={branchFilter}
+                  onChange={(e) => { setBranchFilter(e.target.value); setPage(1); }}
+                  placeholder="Enter exact branch name"
+                  className="h-9 text-xs"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">IRDAI URN</span>
+                <Input
+                  value={irdaiUrnFilter}
+                  onChange={(e) => { setIrdaiUrnFilter(e.target.value); setPage(1); }}
+                  placeholder="Search URN"
+                  className="h-9 text-xs"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[0.8fr_1.1fr_1.1fr]">
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">SP Status</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">All statuses</option>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Exited">Exited</option>
+                </select>
+              </label>
+
+              <div className="min-w-0">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Certificate expiry</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input aria-label="Certificate expiry from" type="date" value={certExpiryFrom} max={certExpiryTo || undefined} onChange={(e) => { setCertExpiryFrom(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
+                  <Input aria-label="Certificate expiry to" type="date" value={certExpiryTo} min={certExpiryFrom || undefined} onChange={(e) => { setCertExpiryTo(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
+                </div>
+              </div>
+
+              <div className="min-w-0">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Effective date</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input aria-label="Effective date from" type="date" value={effectiveFrom} max={effectiveTo || undefined} onChange={(e) => { setEffectiveFrom(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
+                  <Input aria-label="Effective date to" type="date" value={effectiveTo} min={effectiveFrom || undefined} onChange={(e) => { setEffectiveTo(e.target.value); setPage(1); }} className="h-9 min-w-0 px-2 text-xs" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+
         </CardContent>
       </Card>
 
-      {loading ? (
-        <div className="text-center py-8">Loading...</div>
-      ) : (
-        <>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">Rows per page</span>
+          <select
+            value={pageSize}
+            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+          >
+            <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option>
+          </select>
+          <span className="hidden sm:inline">{showingStart}–{showingEnd} of {totalCount}</span>
+        </div>
+        <Button variant="outline" size="sm" onClick={exportCurrentRows} disabled={!totalCount || loading} className="h-8 self-start sm:self-auto">
+          <Download className="mr-2 h-3.5 w-3.5" /> Export to Excel
+        </Button>
+      </div>
+
+      <Card className="overflow-hidden border shadow-sm">
+        <div className="flex flex-col justify-between gap-2 border-b px-4 py-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">Salesperson records</h2>
+            <span className="text-xs text-muted-foreground">({totalCount} total)</span>
+          </div>
+          <div className="text-xs text-muted-foreground">Showing {showingStart}–{showingEnd} of {totalCount}</div>
+        </div>
+
+        <div className="w-full overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Sr No</TableHead>
-                <TableHead>Branch</TableHead>
-                <TableHead>SP Name</TableHead>
-                <TableHead>Employee No</TableHead>
-                <TableHead>Training ID</TableHead>
-                <TableHead>URN No</TableHead>
-                <TableHead>Valid Upto Date</TableHead>
-                <TableHead>Email id</TableHead>
-                <TableHead>Phone Number</TableHead>
-                <TableHead>Aadhar Number</TableHead>
-                <TableHead>PAN Number</TableHead>
-                <TableHead>PAN Signature</TableHead>
-                <TableHead>Actions</TableHead>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableHead className="w-14 whitespace-nowrap text-xs">Sr No</TableHead>
+                <TableHead className="min-w-[170px] whitespace-nowrap text-xs">Branch</TableHead>
+                <TableHead className="min-w-[190px] whitespace-nowrap text-xs">SP Name</TableHead>
+                <TableHead className="min-w-[125px] whitespace-nowrap text-xs">Employee No</TableHead>
+                <TableHead className="min-w-[115px] whitespace-nowrap text-xs">Training ID</TableHead>
+                <TableHead className="min-w-[135px] whitespace-nowrap text-xs">URN No</TableHead>
+                <TableHead className="min-w-[125px] whitespace-nowrap text-xs">Valid Upto Date</TableHead>
+                <TableHead className="min-w-[200px] whitespace-nowrap text-xs">E-mail Id</TableHead>
+                <TableHead className="min-w-[120px] whitespace-nowrap text-xs">Phone Number</TableHead>
+                <TableHead className="min-w-[135px] whitespace-nowrap text-xs">Aadhar Number</TableHead>
+                <TableHead className="min-w-[120px] whitespace-nowrap text-xs">PAN Number</TableHead>
+                <TableHead className="min-w-[115px] whitespace-nowrap text-xs">PAN Signature</TableHead>
+                <TableHead className="sticky right-0 z-10 min-w-[120px] whitespace-nowrap bg-muted/90 text-right text-xs">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {salespersons.length === 0 ? (
+              {loading ? (
+                <TableRow><TableCell colSpan={13} className="h-28 text-center text-sm text-muted-foreground">Loading salesperson records…</TableCell></TableRow>
+              ) : salespersons.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={13} className="text-center py-8">
-                    No salespersons found
+                  <TableCell colSpan={13} className="h-32 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <Users className="h-6 w-6 text-muted-foreground/50" />
+                      <p className="text-sm font-medium">No salespersons found</p>
+                      <p className="text-xs text-muted-foreground">Try adjusting the search or filters.</p>
+                      {activeFilterCount > 0 && <Button variant="link" size="sm" onClick={clearFilters}>Clear filters</Button>}
+                    </div>
                   </TableCell>
                 </TableRow>
-              ) : (
-                salespersons.map((sp, index) => (
-                  <TableRow key={sp.id}>
-                    <TableCell className="font-medium">{((page - 1) * pageSize) + index + 1}</TableCell>
-                    <TableCell>{sp.current_working_branch || '-'}</TableCell>
-                    <TableCell className="font-medium">{sp.sp_name || `${sp.first_name} ${sp.middle_name || ''} ${sp.last_name}`.trim()}</TableCell>
-                    <TableCell>{sp.sp_unique_id}</TableCell>
-                    <TableCell>{sp.training_id || '-'}</TableCell>
-                    <TableCell>{sp.irdai_urn}</TableCell>
-                    <TableCell>{new Date(sp.certificate_expiry_date).toLocaleDateString()}</TableCell>
-                    <TableCell>{sp.email_id}</TableCell>
-                    <TableCell>{sp.mobile_number}</TableCell>
-                    <TableCell>{sp.aadhaar_number}</TableCell>
-                    <TableCell>{sp.pan_number}</TableCell>
-                    <TableCell>
-                      {sp.has_pan_card ? (
-                        <button
-                          onClick={() => handlePanPreview(sp)}
-                          className="cursor-pointer hover:opacity-80 transition-opacity"
-                          title="Click to view PAN card"
-                        >
-                          <FileImage className="h-5 w-5 text-blue-600" />
-                        </button>
-                      ) : (
-                        <span className="text-gray-400 text-sm">N/A</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleView(sp)}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        {canEdit && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEdit(sp)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {canDelete && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openDeleteModal(sp)}
-                          >
-                            <Trash2 className="h-4 w-4 text-red-500" />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
+              ) : salespersons.map((sp, index) => (
+                <TableRow key={sp.id} className="align-middle">
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{(page - 1) * pageSize + index + 1}</TableCell>
+                  <TableCell className="max-w-[190px] truncate text-sm" title={sp.current_working_branch || ""}>{sp.current_working_branch || "—"}</TableCell>
+                  <TableCell>
+                    <p className="whitespace-nowrap text-sm font-semibold">{[sp.first_name, sp.middle_name, sp.last_name].filter(Boolean).join(" ")}</p>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{sp.sp_unique_id}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">{sp.training_id || "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">{sp.irdai_urn || "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">{formatDate(sp.certificate_expiry_date)}</TableCell>
+                  <TableCell className="max-w-[220px] truncate text-sm" title={sp.email_id || ""}>{sp.email_id || "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">{sp.mobile_number || "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">{sp.aadhaar_number || "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">{sp.pan_number || "—"}</TableCell>
+                  <TableCell>
+                    {sp.has_pan_card ? (
+                      <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => handlePanPreview(sp)} disabled={panPreviewLoading}>
+                        <FileImage className="mr-1 h-3.5 w-3.5" /> View
+                      </Button>
+                    ) : <span className="text-xs text-muted-foreground">—</span>}
+                  </TableCell>
+                  <TableCell className="sticky right-0 z-10 bg-background text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" title="View details" onClick={() => handleView(sp)}><Eye className="h-4 w-4" /></Button>
+                      {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit SP" onClick={() => handleEdit(sp)}><Pencil className="h-4 w-4" /></Button>}
+                      {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" title="Delete SP" onClick={() => { setSpToDelete(sp); setShowDeleteModal(true); }}><Trash2 className="h-4 w-4" /></Button>}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
+        </div>
 
-          <div className="flex items-center justify-between mt-4">
-            <div className="flex items-center gap-4">
-              <div className="text-sm text-muted-foreground">
-                Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, totalCount)} of {totalCount}
-              </div>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="border rounded-md px-3 py-1 text-sm"
-              >
-                <option value="10">10 per page</option>
-                <option value="25">25 per page</option>
-                <option value="50">50 per page</option>
-                <option value="100">100 per page</option>
-              </select>
-            </div>
-            {totalPages > 1 && (
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Previous
-                </Button>
-                <span className="flex items-center px-2">
-                  Page {page} of {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
+        <div className="flex flex-col justify-between gap-3 border-t px-4 py-3 sm:flex-row sm:items-center">
+          <div className="text-xs text-muted-foreground">{showingStart}–{showingEnd} of {totalCount} records</div>
+          <div className="flex items-center gap-2">
+            <span className="mr-1 text-xs text-muted-foreground">Page {Math.min(page, Math.max(totalPages, 1))} of {Math.max(totalPages, 1)}</span>
+            <Button variant="outline" size="sm" className="h-8" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1 || loading}>
+              <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+            </Button>
+            <Button variant="outline" size="sm" className="h-8" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages || loading}>
+              Next <ChevronRight className="ml-1 h-4 w-4" />
+            </Button>
           </div>
-        </>
-      )}
+        </div>
+      </Card>
 
-      {showCreateModal && (
-        <SPCreateModal
-          onClose={() => setShowCreateModal(false)}
-          onSuccess={() => {
-            setShowCreateModal(false);
-            fetchSalesPersons();
-          }}
-        />
-      )}
-
-      {showDetailModal && selectedSP && (
-        <SPDetailModal
-          salesperson={selectedSP}
-          onClose={() => {
-            setShowDetailModal(false);
-            setSelectedSP(null);
-          }}
-        />
-      )}
-
-      {showEditModal && selectedSP && (
-        <SPEditModal
-          salesperson={selectedSP}
-          onClose={() => {
-            setShowEditModal(false);
-            setSelectedSP(null);
-          }}
-          onSuccess={() => {
-            setShowEditModal(false);
-            setSelectedSP(null);
-            fetchSalesPersons();
-          }}
-        />
-      )}
-
+      {showCreateModal && <SPCreateModal onClose={() => setShowCreateModal(false)} onSuccess={() => { setShowCreateModal(false); fetchSalesPersons(); }} />}
+      {showDetailModal && selectedSP && <SPDetailModal salesperson={selectedSP} onClose={() => { setShowDetailModal(false); setSelectedSP(null); }} />}
+      {showEditModal && selectedSP && <SPEditModal salesperson={selectedSP} onClose={() => { setShowEditModal(false); setSelectedSP(null); }} onSuccess={() => { setShowEditModal(false); setSelectedSP(null); fetchSalesPersons(); }} />}
       {showDeleteModal && spToDelete && (
         <DeleteConfirmModal
           open={showDeleteModal}
@@ -443,23 +486,14 @@ export default function SalesPersonsPage() {
           onConfirm={handleDelete}
           title="Delete Sales Person"
           description="Are you sure you want to delete this sales person? This action cannot be undone."
-          itemName={`${spToDelete.sp_unique_id} - ${spToDelete.sp_name || `${spToDelete.first_name} ${spToDelete.middle_name || ''} ${spToDelete.last_name}`.trim()}`}
+          itemName={`${spToDelete.sp_unique_id} - ${[spToDelete.first_name, spToDelete.middle_name, spToDelete.last_name].filter(Boolean).join(" ")}`}
           loading={deleting}
         />
       )}
-
-      <Dialog open={panPreviewOpen} onOpenChange={closePanPreview}>
+      <Dialog open={panPreviewOpen} onOpenChange={(open) => { if (!open) closePanPreview(); }}>
         <DialogContent className="max-w-4xl">
           <div className="flex flex-col items-center">
-            {panPreviewLoading ? (
-              <div className="text-center py-8">Loading PAN card...</div>
-            ) : panPreviewUrl ? (
-              <img
-                src={panPreviewUrl}
-                alt="PAN Card"
-                className="max-w-full max-h-[85vh] object-contain"
-              />
-            ) : null}
+            {panPreviewLoading ? <div className="py-8 text-center text-sm">Loading PAN card…</div> : panPreviewUrl ? <img src={panPreviewUrl} alt="PAN Card" className="max-h-[85vh] max-w-full object-contain" /> : null}
           </div>
         </DialogContent>
       </Dialog>

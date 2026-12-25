@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { salespersonsApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,10 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
-import BranchSelect from "@/components/BranchSelect";
-import { Upload, ChevronDown } from "lucide-react";
+import BranchSelect, { WorkingBranchSelect } from "@/components/BranchSelect";
+import { Upload } from "lucide-react";
 
 interface SPCreateModalProps {
   onClose: () => void;
@@ -44,24 +43,6 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
   const [panPreviewUrl, setPanPreviewUrl] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-  const [branches, setBranches] = useState<any[]>([]);
-  const [showBranchDropdown, setShowBranchDropdown] = useState(false);
-  const [workingBranchOpen, setWorkingBranchOpen] = useState(false);
-  const [workingBranchSearch, setWorkingBranchSearch] = useState('');
-
-  useEffect(() => {
-    // Fetch branches for current_working_branch dropdown
-    const fetchBranches = async () => {
-      try {
-        const { branchesApi } = await import('@/lib/api');
-        const response = await branchesApi.list({ page_size: 1000 });
-        setBranches(response.results.filter((b: any) => b.is_active));
-      } catch (error) {
-        console.error('Error fetching branches:', error);
-      }
-    };
-    fetchBranches();
-  }, []);
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
@@ -117,6 +98,9 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
       newErrors.aadhaar_number = 'Aadhaar number is required';
     } else if (!/^[0-9]{12}$/.test(formData.aadhaar_number)) {
       newErrors.aadhaar_number = 'Aadhaar number must be exactly 12 digits';
+    }
+    if (!formData.current_working_branch.trim()) {
+      newErrors.current_working_branch = 'Working branch is required';
     }
     if (selectedBranches.length === 0) {
       newErrors.branches = 'At least one branch is required';
@@ -183,10 +167,7 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
         branches: selectedBranches,
       };
 
-      // Only include current_working_branch if it has a value
-      if (formData.current_working_branch) {
-        payload.current_working_branch = formData.current_working_branch;
-      }
+      payload.current_working_branch = formData.current_working_branch;
 
       if (panCardFile) {
         payload.pan_card = panCardFile;
@@ -322,6 +303,28 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
+                <Label>Working Branch *</Label>
+                <WorkingBranchSelect
+                  value={formData.current_working_branch}
+                  onChange={(branchName) => {
+                    setFormData({ ...formData, current_working_branch: branchName });
+                    setErrors((prev) => ({ ...prev, current_working_branch: '' }));
+                  }}
+                  error={errors.current_working_branch}
+                />
+              </div>
+              <div>
+                <Label>Branch Mapping *</Label>
+                <BranchSelect
+                  selectedBranches={selectedBranches}
+                  onBranchesChange={setSelectedBranches}
+                />
+                {errors.branches && <p className="text-sm text-red-500 mt-1">{errors.branches}</p>}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
                 <Label htmlFor="effective_date">Effective Date *</Label>
                 <Input
                   id="effective_date"
@@ -417,60 +420,6 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
               <p className="text-xs text-muted-foreground">Max file size: 2MB. Formats: JPG, PNG</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="current_working_branch">Working Branch (Optional)</Label>
-                <Popover open={workingBranchOpen} onOpenChange={setWorkingBranchOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start text-left font-normal"
-                    >
-                      {formData.current_working_branch || "Select branch..."}
-                      <ChevronDown className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0 z-50" align="start" side="bottom" sideOffset={4}>
-                    <div className="p-2">
-                      <Input
-                        placeholder="Search branch..."
-                        value={workingBranchSearch}
-                        onChange={(e) => setWorkingBranchSearch(e.target.value)}
-                        className="mb-2"
-                      />
-                      <div className="max-h-48 overflow-y-auto">
-                        {branches
-                          .filter(b => b.branch_name.toLowerCase().includes(workingBranchSearch.toLowerCase()))
-                          .map((branch) => (
-                            <button
-                              key={branch.id}
-                              type="button"
-                              onClick={() => {
-                                setFormData({ ...formData, current_working_branch: branch.branch_name });
-                                setWorkingBranchOpen(false);
-                                setWorkingBranchSearch('');
-                              }}
-                              className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded"
-                            >
-                              {branch.branch_name} {branch.branch_code ? `(${branch.branch_code})` : ''}
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
-              <div>
-                <Label>Branches *</Label>
-                <BranchSelect
-                  selectedBranches={selectedBranches}
-                  onBranchesChange={setSelectedBranches}
-                />
-                {errors.branches && (
-                  <p className="text-sm text-red-500 mt-1">{errors.branches}</p>
-                )}
-              </div>
-            </div>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

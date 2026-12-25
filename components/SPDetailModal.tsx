@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SalesPerson } from "@/types/salesperson";
 import { salespersonsApi } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Download, ExternalLink } from "lucide-react";
+import { Download, ExternalLink, ImageOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -17,214 +17,211 @@ interface SPDetailModalProps {
   onClose: () => void;
 }
 
+const formatDate = (value?: string | null) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString();
+};
+
+const formatDateTime = (value?: string | null) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "-" : date.toLocaleString();
+};
+
+function DetailItem({ label, value }: { label: string; value?: string | number | null }) {
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="break-words text-sm font-medium text-foreground">{value === null || value === undefined || value === "" ? "-" : value}</p>
+    </div>
+  );
+}
+
 export default function SPDetailModal({ salesperson, onClose }: SPDetailModalProps) {
   const { hasPermission } = useAuth();
+  const [panUrl, setPanUrl] = useState<string | null>(null);
+  const [panLoading, setPanLoading] = useState(false);
   const [downloadingPan, setDownloadingPan] = useState(false);
+  const canViewPanCard = hasPermission("view_pan_card");
 
-  const canViewPanCard = hasPermission('view_pan_card');
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+
+    const loadPanCard = async () => {
+      if (!salesperson.has_pan_card || !canViewPanCard) return;
+      setPanLoading(true);
+      try {
+        const blob = await salespersonsApi.downloadPanCard(salesperson.id);
+        if (!cancelled) {
+          objectUrl = URL.createObjectURL(blob);
+          setPanUrl(objectUrl);
+        }
+      } catch (error) {
+        console.error("Error loading PAN card preview:", error);
+      } finally {
+        if (!cancelled) setPanLoading(false);
+      }
+    };
+
+    loadPanCard();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [salesperson.id, salesperson.has_pan_card, canViewPanCard]);
 
   const handleDownloadPanCard = async () => {
     if (!canViewPanCard) {
-      toast.error('You do not have permission to view PAN cards');
+      toast.error("You do not have permission to view PAN cards");
       return;
     }
-
     setDownloadingPan(true);
     try {
       const blob = await salespersonsApi.downloadPanCard(salesperson.id);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `pan_card_${salesperson.sp_unique_id}.jpg`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      toast.success('PAN card downloaded successfully');
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `pan_card_${salesperson.sp_unique_id}.jpg`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      toast.success("PAN card downloaded successfully");
     } catch (error) {
-      console.error('Error downloading PAN card:', error);
-      toast.error('Failed to download PAN card');
+      console.error("Error downloading PAN card:", error);
+      toast.error("Failed to download PAN card");
     } finally {
       setDownloadingPan(false);
     }
   };
 
+  const mappings = salesperson.branch_mappings || [];
   const getStatusBadgeVariant = (status: string) => {
-    switch (status) {
-      case 'Active':
-        return 'default';
-      case 'Inactive':
-        return 'secondary';
-      case 'Exited':
-        return 'destructive';
-      default:
-        return 'secondary';
-    }
+    if (status === "Active") return "default";
+    if (status === "Exited") return "destructive";
+    return "secondary";
   };
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Sales Person Details</DialogTitle>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+        <DialogHeader className="pb-1">
+          <DialogTitle className="text-lg">Sales Person Details</DialogTitle>
+          <p className="text-xs text-muted-foreground">{salesperson.sp_unique_id}</p>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Basic Information */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm font-medium text-gray-500">SP Unique ID</p>
-              <p className="text-lg font-semibold">{salesperson.sp_unique_id}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Full Name</p>
-              <p className="text-lg font-semibold">{salesperson.sp_name || `${salesperson.first_name} ${salesperson.middle_name || ''} ${salesperson.last_name}`.trim()}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">First Name</p>
-              <p className="text-lg font-semibold">{salesperson.first_name || '-'}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Middle Name</p>
-              <p className="text-lg">{salesperson.middle_name || '-'}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Last Name</p>
-              <p className="text-lg font-semibold">{salesperson.last_name || '-'}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Training ID</p>
-              <p className="text-lg">{salesperson.training_id || '-'}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Working Branch</p>
-              <p className="text-lg">{salesperson.current_working_branch || '-'}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">IRDAI URN</p>
-              <p className="text-lg">{salesperson.irdai_urn}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Status</p>
-              <Badge variant={getStatusBadgeVariant(salesperson.status)}>
-                {salesperson.status}
-              </Badge>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Mobile Number</p>
-              <p className="text-lg">{salesperson.mobile_number}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Email ID</p>
-              <p className="text-lg">{salesperson.email_id}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Effective Date</p>
-              <p className="text-lg">{new Date(salesperson.effective_date).toLocaleDateString()}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Certificate Expiry Date</p>
-              <p className="text-lg">{new Date(salesperson.certificate_expiry_date).toLocaleDateString()}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">PAN Number</p>
-              <p className="text-lg">{salesperson.pan_number}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Aadhaar Number</p>
-              <p className="text-lg">{salesperson.aadhaar_number}</p>
-            </div>
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Personal & Contact Information</h3>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-3">
+            <DetailItem label="SP Unique ID" value={salesperson.sp_unique_id} />
+            <DetailItem label="First Name" value={salesperson.first_name} />
+            <DetailItem label="Middle Name" value={salesperson.middle_name} />
+            <DetailItem label="Last Name" value={salesperson.last_name} />
+            <DetailItem label="Mobile Number" value={salesperson.mobile_number} />
+            <DetailItem label="Email ID" value={salesperson.email_id} />
           </div>
+        </section>
 
-          {/* PAN Card Section */}
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-            <div>
-              <p className="text-sm font-medium text-gray-500">PAN Card</p>
-              <p className="text-sm text-gray-600">
-                {salesperson.has_pan_card ? 'PAN card uploaded' : 'No PAN card uploaded'}
-              </p>
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Employment & Certification</h3>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-3">
+            <DetailItem label="Training ID" value={salesperson.training_id} />
+            <DetailItem label="Working Branch" value={salesperson.current_working_branch} />
+            <DetailItem label="Working Branch Code" value={salesperson.current_working_branch_code} />
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-muted-foreground">Status</p>
+              <Badge variant={getStatusBadgeVariant(salesperson.status)}>{salesperson.status}</Badge>
+            </div>
+            <DetailItem label="IRDAI URN" value={salesperson.irdai_urn} />
+            <DetailItem label="Effective Date" value={formatDate(salesperson.effective_date)} />
+            <DetailItem label="Certificate Expiry Date" value={formatDate(salesperson.certificate_expiry_date)} />
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Identity Information</h3>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border p-3 sm:grid-cols-2">
+            <DetailItem label="PAN Number" value={salesperson.pan_number} />
+            <DetailItem label="Aadhaar Number" value={salesperson.aadhaar_number} />
+          </div>
+          <div className="rounded-lg border bg-muted/20 p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">PAN Card</p>
+                <p className="text-xs text-muted-foreground">
+                  {!salesperson.has_pan_card ? "No PAN card uploaded" : canViewPanCard ? "Uploaded document preview" : "You do not have permission to view this document"}
+                </p>
+              </div>
+              {salesperson.has_pan_card && canViewPanCard && (
+                <Button variant="outline" size="sm" onClick={handleDownloadPanCard} disabled={downloadingPan}>
+                  {downloadingPan ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                  Download
+                </Button>
+              )}
             </div>
             {salesperson.has_pan_card && canViewPanCard && (
-              <Button
-                onClick={handleDownloadPanCard}
-                disabled={downloadingPan}
-                variant="outline"
-                size="sm"
-              >
-                {downloadingPan ? (
-                  'Downloading...'
+              <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border bg-background p-2">
+                {panLoading ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading PAN card...</div>
+                ) : panUrl ? (
+                  <img src={panUrl} alt={`PAN card for ${salesperson.sp_unique_id}`} className="max-h-64 max-w-full rounded object-contain" />
                 ) : (
-                  <>
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
                 )}
-              </Button>
+              </div>
             )}
           </div>
+        </section>
 
-          {/* Branch Mappings */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg font-semibold">Branch Mapping History</h3>
-              <Link href={`/salespersons/${salesperson.id}/mappings`}>
-                <Button variant="ghost" size="sm">
-                  View All
-                  <ExternalLink className="h-4 w-4 ml-2" />
-                </Button>
-              </Link>
-            </div>
-            {salesperson.branch_mappings && salesperson.branch_mappings.length > 0 ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">Branch Mapping History</h3>
+            <Link href={`/salespersons/${salesperson.id}/mappings`} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" size="sm">
+                View All <ExternalLink className="ml-2 h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+          {mappings.length ? (
+            <div className="overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Branch Name</TableHead>
-                    <TableHead>Branch Code</TableHead>
-                    <TableHead>Effective From</TableHead>
-                    <TableHead>Effective To</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="h-9">Branch Name</TableHead>
+                    <TableHead className="h-9">Branch Code</TableHead>
+                    <TableHead className="h-9">Effective From</TableHead>
+                    <TableHead className="h-9">Effective To</TableHead>
+                    <TableHead className="h-9">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {salesperson.branch_mappings.slice(0, 5).map((mapping) => (
+                  {mappings.slice(0, 3).map((mapping) => (
                     <TableRow key={mapping.id}>
-                      <TableCell className="font-medium">{mapping.branch_name}</TableCell>
-                      <TableCell>{mapping.branch_code || '-'}</TableCell>
-                      <TableCell>{new Date(mapping.effective_from).toLocaleDateString()}</TableCell>
-                      <TableCell>
-                        {mapping.effective_to
-                          ? new Date(mapping.effective_to).toLocaleDateString()
-                          : 'Present'}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={mapping.status === 'Active' ? 'default' : 'secondary'}>
-                          {mapping.status}
-                        </Badge>
-                      </TableCell>
+                      <TableCell className="py-2 text-sm font-medium">{mapping.branch_name}</TableCell>
+                      <TableCell className="py-2 text-sm">{mapping.branch_code || "-"}</TableCell>
+                      <TableCell className="py-2 text-sm">{formatDate(mapping.effective_from)}</TableCell>
+                      <TableCell className="py-2 text-sm">{mapping.effective_to ? formatDate(mapping.effective_to) : "Present"}</TableCell>
+                      <TableCell className="py-2"><Badge variant={mapping.status === "Active" ? "default" : "secondary"}>{mapping.status}</Badge></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            ) : (
-              <p className="text-gray-500">No branch mappings found</p>
-            )}
-          </div>
-
-          {/* Audit Information */}
-          <div className="grid grid-cols-2 gap-4 pt-4 border-t">
-            <div>
-              <p className="text-sm font-medium text-gray-500">Created At</p>
-              <p className="text-sm">{new Date(salesperson.created_at).toLocaleString()}</p>
             </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Updated At</p>
-              <p className="text-sm">{new Date(salesperson.updated_at).toLocaleString()}</p>
-            </div>
-          </div>
-        </div>
+          ) : (
+            <p className="rounded-lg border p-3 text-sm text-muted-foreground">No branch mappings found.</p>
+          )}
+          {mappings.length > 3 && <p className="text-xs text-muted-foreground">Showing 3 of {mappings.length} mappings. Select View All to see the complete history.</p>}
+        </section>
 
-        <div className="flex justify-end pt-4">
-          <Button onClick={onClose}>Close</Button>
+        <section className="grid grid-cols-1 gap-3 border-t pt-3 text-xs sm:grid-cols-2">
+          <DetailItem label="Created At" value={formatDateTime(salesperson.created_at)} />
+          <DetailItem label="Last Updated At" value={formatDateTime(salesperson.updated_at)} />
+        </section>
+
+        <div className="flex justify-end pt-1">
+          <Button size="sm" onClick={onClose}>Close</Button>
         </div>
       </DialogContent>
     </Dialog>

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode, ElementType } from "react";
 import { salespersonsApi } from "@/lib/api";
+import { SalesPerson } from "@/types/salesperson";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,11 +15,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import BranchSelect from "@/components/BranchSelect";
-import { SalesPerson } from "@/types/salesperson";
-import { Upload, ChevronDown } from "lucide-react";
+import BranchSelect, { WorkingBranchSelect } from "@/components/BranchSelect";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Contact,
+  FileImage,
+  IdCard,
+  Loader2,
+  Save,
+  ShieldCheck,
+  Upload,
+  UserRound,
+  X,
+} from "lucide-react";
 
 interface SPEditModalProps {
   salesperson: SalesPerson;
@@ -25,551 +38,469 @@ interface SPEditModalProps {
   onSuccess: () => void;
 }
 
-export default function SPEditModal({ salesperson, onClose, onSuccess }: SPEditModalProps) {
-  const [formData, setFormData] = useState({
-    first_name: salesperson.first_name || '',
-    middle_name: salesperson.middle_name || '',
-    last_name: salesperson.last_name || '',
-    irdai_urn: salesperson.irdai_urn,
-    certificate_expiry_date: salesperson.certificate_expiry_date.split('T')[0],
-    effective_date: salesperson.effective_date.split('T')[0],
-    mobile_number: salesperson.mobile_number,
-    email_id: salesperson.email_id,
+type FormState = {
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  irdai_urn: string;
+  certificate_expiry_date: string;
+  effective_date: string;
+  mobile_number: string;
+  email_id: string;
+  status: SalesPerson["status"];
+  pan_number: string;
+  aadhaar_number: string;
+  training_id: string;
+  current_working_branch: string;
+};
+
+const dateValue = (value?: string | null) => value ? value.split("T")[0] : "";
+
+function Field({
+  id,
+  label,
+  required,
+  error,
+  hint,
+  children,
+}: {
+  id?: string;
+  label: string;
+  required?: boolean;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={id} className="text-xs font-medium text-foreground/80">
+        {label}{required ? " *" : ""}
+      </Label>
+      {children}
+      {error ? (
+        <p className="text-xs text-destructive">{error}</p>
+      ) : hint ? (
+        <p className="text-[11px] leading-4 text-muted-foreground">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function Section({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: ElementType;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-start gap-2.5">
+        <div className="mt-0.5 rounded-md bg-primary/10 p-2 text-primary">
+          <Icon className="h-4 w-4" />
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <p className="text-xs text-muted-foreground">{description}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-3 sm:grid-cols-2">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export default function SPEditModal({
+  salesperson,
+  onClose,
+  onSuccess,
+}: SPEditModalProps) {
+  const [formData, setFormData] = useState<FormState>({
+    first_name: salesperson.first_name || "",
+    middle_name: salesperson.middle_name || "",
+    last_name: salesperson.last_name || "",
+    irdai_urn: salesperson.irdai_urn || "",
+    certificate_expiry_date: dateValue(salesperson.certificate_expiry_date),
+    effective_date: dateValue(salesperson.effective_date),
+    mobile_number: salesperson.mobile_number || "",
+    email_id: salesperson.email_id || "",
     status: salesperson.status,
-    pan_number: salesperson.pan_number, // Masked value
-    aadhaar_number: salesperson.aadhaar_number, // Masked value
-    training_id: salesperson.training_id || '',
-    current_working_branch: salesperson.current_working_branch || '',
+    pan_number: salesperson.pan_number || "",
+    aadhaar_number: salesperson.aadhaar_number || "",
+    training_id: salesperson.training_id || "",
+    current_working_branch: salesperson.current_working_branch || "",
   });
+
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [panCardFile, setPanCardFile] = useState<File | null>(null);
-  const [panPreviewUrl, setPanPreviewUrl] = useState<string | null>(null);
+  const [newPanPreviewUrl, setNewPanPreviewUrl] = useState<string | null>(null);
+  const [currentPanUrl, setCurrentPanUrl] = useState<string | null>(null);
+  const [panLoading, setPanLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [showWarning, setShowWarning] = useState(false);
   const [warningConfirmed, setWarningConfirmed] = useState(false);
-  const [branches, setBranches] = useState<any[]>([]);
-  const [showBranchDropdown, setShowBranchDropdown] = useState(false);
-  const [workingBranchOpen, setWorkingBranchOpen] = useState(false);
-  const [workingBranchSearch, setWorkingBranchSearch] = useState('');
 
   useEffect(() => {
-    // Extract active branches from the salesperson's branch_mappings
-    if (salesperson.branch_mappings) {
-      const activeBranches = salesperson.branch_mappings
-        .filter((m: any) => m.status === 'Active')
-        .map((m: any) => m.branch_name);
-      setSelectedBranches(activeBranches);
-    } else if (salesperson.branches) {
-      setSelectedBranches(salesperson.branches);
-    }
-
-    // Fetch branches for current_working_branch dropdown
-    const fetchBranches = async () => {
-      try {
-        const { branchesApi } = await import('@/lib/api');
-        const response = await branchesApi.list({ page_size: 1000 });
-        setBranches(response.results.filter((b: any) => b.is_active));
-      } catch (error) {
-        console.error('Error fetching branches:', error);
-      }
-    };
-    fetchBranches();
+    const activeBranches = salesperson.branch_mappings
+      ?.filter((mapping) => mapping.status === "Active")
+      .map((mapping) => mapping.branch_name);
+    setSelectedBranches(activeBranches?.length ? activeBranches : salesperson.branches || []);
   }, [salesperson]);
 
   useEffect(() => {
-    // Show warning if changing from Active to Inactive/Exited
-    if (salesperson.status === 'Active' && (formData.status === 'Inactive' || formData.status === 'Exited')) {
-      setShowWarning(true);
-    } else {
-      setShowWarning(false);
-      setWarningConfirmed(false);
-    }
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    const loadCurrentPan = async () => {
+      if (!salesperson.has_pan_card) return;
+      setPanLoading(true);
+      try {
+        const blob = await salespersonsApi.downloadPanCard(salesperson.id);
+        if (!cancelled) {
+          objectUrl = URL.createObjectURL(blob);
+          setCurrentPanUrl(objectUrl);
+        }
+      } catch (error) {
+        console.error("Unable to load current PAN card preview:", error);
+      } finally {
+        if (!cancelled) setPanLoading(false);
+      }
+    };
+
+    loadCurrentPan();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [salesperson.id, salesperson.has_pan_card]);
+
+  useEffect(() => {
+    return () => {
+      if (newPanPreviewUrl) URL.revokeObjectURL(newPanPreviewUrl);
+    };
+  }, [newPanPreviewUrl]);
+
+  useEffect(() => {
+    const changingAwayFromActive =
+      salesperson.status === "Active" &&
+      (formData.status === "Inactive" || formData.status === "Exited");
+    setShowWarning(changingAwayFromActive);
+    if (!changingAwayFromActive) setWarningConfirmed(false);
   }, [formData.status, salesperson.status]);
 
+  const updateField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setFormData((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: "" }));
+  };
+
   const validate = () => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.first_name.trim()) {
-      newErrors.first_name = 'First Name is required';
-    }
-    if (!formData.last_name.trim()) {
-      newErrors.last_name = 'Last Name is required';
-    }
+    const next: Record<string, string> = {};
+    if (!formData.first_name.trim()) next.first_name = "First name is required.";
+    if (!formData.last_name.trim()) next.last_name = "Last name is required.";
     if (!formData.irdai_urn.trim()) {
-      newErrors.irdai_urn = 'IRDAI URN is required';
-    } else if (!/^[a-zA-Z0-9]+$/.test(formData.irdai_urn)) {
-      newErrors.irdai_urn = 'IRDAI URN must be alphanumeric only';
-    }
-    if (!formData.certificate_expiry_date) {
-      newErrors.certificate_expiry_date = 'Certificate expiry date is required';
-    } else {
-      const expiryDate = new Date(formData.certificate_expiry_date);
-      const effectiveDate = new Date(formData.effective_date);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      if (expiryDate < effectiveDate) {
-        newErrors.certificate_expiry_date = 'Certificate expiry date cannot be earlier than effective date';
-      }
-      if (formData.status === 'Active' && expiryDate < today) {
-        newErrors.certificate_expiry_date = 'Certificate expiry date must be today or in the future for Active SPs';
-      }
+      next.irdai_urn = "IRDAI URN is required.";
+    } else if (!/^[a-zA-Z0-9]+$/.test(formData.irdai_urn.trim())) {
+      next.irdai_urn = "IRDAI URN must contain letters and numbers only.";
     }
     if (!formData.mobile_number.trim()) {
-      newErrors.mobile_number = 'Mobile number is required';
-    } else if (!/^[0-9]{10}$/.test(formData.mobile_number)) {
-      newErrors.mobile_number = 'Mobile number must be exactly 10 digits';
+      next.mobile_number = "Mobile number is required.";
+    } else if (!/^[0-9]{10}$/.test(formData.mobile_number.trim())) {
+      next.mobile_number = "Enter a valid 10-digit mobile number.";
     }
     if (!formData.email_id.trim()) {
-      newErrors.email_id = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email_id)) {
-      newErrors.email_id = 'Invalid email format';
+      next.email_id = "Email is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email_id.trim())) {
+      next.email_id = "Enter a valid email address.";
     }
-    if (!formData.effective_date) {
-      newErrors.effective_date = 'Effective date is required';
-    }
-    // PAN and Aadhaar - if masked value is sent back, treat as unchanged
-    if (formData.pan_number && !formData.pan_number.startsWith('X')) {
-      if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(formData.pan_number.toUpperCase())) {
-        newErrors.pan_number = 'Invalid PAN format. Expected: ABCDE1234F';
-      }
-    }
-    if (formData.aadhaar_number && !formData.aadhaar_number.startsWith('X')) {
-      if (!/^[0-9]{12}$/.test(formData.aadhaar_number)) {
-        newErrors.aadhaar_number = 'Aadhaar number must be exactly 12 digits';
-      }
-    }
-    if (formData.status === 'Active' && selectedBranches.length === 0) {
-      newErrors.branches = 'At least one branch is required for Active status';
+    if (!formData.effective_date) next.effective_date = "Effective date is required.";
+    if (!formData.certificate_expiry_date) {
+      next.certificate_expiry_date = "Certificate expiry date is required.";
+    } else if (
+      formData.effective_date &&
+      formData.certificate_expiry_date < formData.effective_date
+    ) {
+      next.certificate_expiry_date = "Expiry date cannot be earlier than effective date.";
+    } else if (
+      formData.status === "Active" &&
+      formData.certificate_expiry_date < new Date().toISOString().slice(0, 10)
+    ) {
+      next.certificate_expiry_date = "Active SP certificate must not be expired.";
     }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    if (!formData.current_working_branch.trim()) {
+      next.current_working_branch = "Working branch is required.";
+    }
+    if (formData.status === "Active" && selectedBranches.length === 0) {
+      next.branches = "At least one branch is required for an Active SP.";
+    }
+
+    // The API returns masked PAN/Aadhaar. Keep those values unchanged unless replaced.
+    if (formData.pan_number && !formData.pan_number.startsWith("X") &&
+        !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(formData.pan_number.toUpperCase())) {
+      next.pan_number = "Enter a valid PAN, e.g. ABCDE1234F.";
+    }
+    if (formData.aadhaar_number && !formData.aadhaar_number.startsWith("X") &&
+        !/^[0-9]{12}$/.test(formData.aadhaar_number)) {
+      next.aadhaar_number = "Aadhaar number must be exactly 12 digits.";
+    }
+
+    if (panCardFile) {
+      if (!["image/jpeg", "image/png"].includes(panCardFile.type)) {
+        next.pan_card = "Only JPG and PNG images are allowed.";
+      } else if (panCardFile.size > 2 * 1024 * 1024) {
+        next.pan_card = "PAN card image must be 2 MB or smaller.";
+      }
+    }
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const handlePanCardChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
-        setErrors({ ...errors, pan_card: 'Only JPG and PNG files are allowed' });
-        return;
-      }
-      if (file.size > 2 * 1024 * 1024) {
-        setErrors({ ...errors, pan_card: 'File size must be 2MB or less' });
-        return;
-      }
-      setPanCardFile(file);
-      setErrors({ ...errors, pan_card: '' });
-      // Create preview URL
-      const url = URL.createObjectURL(file);
-      setPanPreviewUrl(url);
-    }
+  const handlePanCardChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (newPanPreviewUrl) URL.revokeObjectURL(newPanPreviewUrl);
+    setPanCardFile(file);
+    setNewPanPreviewUrl(URL.createObjectURL(file));
+    setErrors((current) => ({ ...current, pan_card: "" }));
   };
 
-  const handlePanCardCancel = () => {
+  const clearNewPanCard = () => {
+    if (newPanPreviewUrl) URL.revokeObjectURL(newPanPreviewUrl);
+    setNewPanPreviewUrl(null);
     setPanCardFile(null);
-    if (panPreviewUrl) {
-      URL.revokeObjectURL(panPreviewUrl);
-      setPanPreviewUrl(null);
-    }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
 
     if (showWarning && !warningConfirmed) {
-      toast.error('Please confirm the warning before proceeding.');
+      toast.error("Please confirm the status-change warning.");
       return;
     }
-
     if (!validate()) {
+      toast.error("Please review the highlighted fields.");
       return;
     }
 
     setLoading(true);
     try {
-      const payload: any = {
-        first_name: formData.first_name,
-        middle_name: formData.middle_name || null,
-        last_name: formData.last_name,
-        irdai_urn: formData.irdai_urn,
+      const payload: Record<string, unknown> = {
+        first_name: formData.first_name.trim(),
+        middle_name: formData.middle_name.trim() || null,
+        last_name: formData.last_name.trim(),
+        irdai_urn: formData.irdai_urn.trim().toUpperCase(),
         certificate_expiry_date: formData.certificate_expiry_date,
         effective_date: formData.effective_date,
-        mobile_number: formData.mobile_number,
-        email_id: formData.email_id,
+        mobile_number: formData.mobile_number.trim(),
+        email_id: formData.email_id.trim(),
         status: formData.status,
         branches: selectedBranches,
+        current_working_branch: formData.current_working_branch.trim(),
+        training_id: formData.training_id.trim() || null,
       };
 
-      // Only include PAN/Aadhaar if they changed (not masked)
-      if (formData.pan_number && !formData.pan_number.startsWith('X')) {
-        payload.pan_number = formData.pan_number.toUpperCase();
+      if (formData.pan_number && !formData.pan_number.startsWith("X")) {
+        payload.pan_number = formData.pan_number.trim().toUpperCase();
       }
-      if (formData.aadhaar_number && !formData.aadhaar_number.startsWith('X')) {
-        payload.aadhaar_number = formData.aadhaar_number;
-      }
-
-      // Include training_id if it has a value
-      if (formData.training_id) {
-        payload.training_id = formData.training_id;
-      }
-
-      // Include current_working_branch if it has a value
-      if (formData.current_working_branch) {
-        payload.current_working_branch = formData.current_working_branch;
+      if (formData.aadhaar_number && !formData.aadhaar_number.startsWith("X")) {
+        payload.aadhaar_number = formData.aadhaar_number.trim();
       }
 
       await salespersonsApi.update(salesperson.id, payload);
+      if (panCardFile) await salespersonsApi.uploadPanCard(salesperson.id, panCardFile);
 
-      // Upload PAN card if provided
-      if (panCardFile) {
-        await salespersonsApi.uploadPanCard(salesperson.id, panCardFile);
-      }
-
-      toast.success('Sales Person updated successfully');
+      toast.success("Sales Person details updated successfully.");
       onSuccess();
     } catch (error: any) {
-      console.error('Error updating salesperson:', error);
-      if (error.response?.data) {
+      console.error("Error updating salesperson:", error);
+      const responseData = error?.response?.data;
+      if (responseData && typeof responseData === "object") {
         const apiErrors: Record<string, string> = {};
-        Object.keys(error.response.data).forEach((key) => {
-          apiErrors[key] = Array.isArray(error.response.data[key])
-            ? error.response.data[key][0]
-            : error.response.data[key];
+        Object.entries(responseData).forEach(([key, value]) => {
+          apiErrors[key] = Array.isArray(value) ? String(value[0]) : String(value);
         });
         setErrors(apiErrors);
-        toast.error('Failed to update sales person');
+        toast.error("Could not save changes. Please check the highlighted fields.");
       } else {
-        toast.error('Failed to update sales person');
+        toast.error("Failed to update Sales Person. Please try again.");
       }
     } finally {
       setLoading(false);
     }
   };
 
+  const statusTone =
+    formData.status === "Active"
+      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+      : formData.status === "Exited"
+        ? "bg-rose-50 text-rose-700 border-rose-200"
+        : "bg-amber-50 text-amber-700 border-amber-200";
+
   return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Edit Sales Person</DialogTitle>
-          <DialogDescription>
-            Update details for {salesperson.sp_unique_id}. SP Unique ID cannot be changed.
+    <Dialog open onOpenChange={(open) => { if (!open && !loading) onClose(); }}>
+      <DialogContent className="flex max-h-[94vh] w-[calc(100vw-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="border-b px-5 py-4 pr-12 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <DialogTitle className="text-lg font-semibold">Edit Sales Person</DialogTitle>
+            <Badge variant="outline" className={statusTone}>{formData.status}</Badge>
+          </div>
+          <DialogDescription className="text-xs">
+            Update the SP record.
           </DialogDescription>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">{salesperson.sp_unique_id}</span>
+            <span>Created {dateValue(salesperson.created_at) || "-"}</span>
+            <span>Last updated {dateValue(salesperson.updated_at) || "-"}</span>
+          </div>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-3 py-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="sp_unique_id">SP Unique ID</Label>
-                <Input
-                  id="sp_unique_id"
-                  value={salesperson.sp_unique_id}
-                  disabled
-                  className="bg-gray-50"
-                />
-                <p className="text-xs text-muted-foreground mt-1">Cannot be changed</p>
-              </div>
-              <div>
-                <Label htmlFor="first_name">First Name *</Label>
-                <Input
-                  id="first_name"
-                  value={formData.first_name}
-                  onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                  className={errors.first_name ? 'border-red-500' : ''}
-                />
-                {errors.first_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.first_name}</p>
-                )}
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="middle_name">Middle Name (Optional)</Label>
-                <Input
-                  id="middle_name"
-                  value={formData.middle_name}
-                  onChange={(e) => setFormData({ ...formData, middle_name: e.target.value })}
-                  className={errors.middle_name ? 'border-red-500' : ''}
-                />
-                {errors.middle_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.middle_name}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="last_name">Last Name *</Label>
-                <Input
-                  id="last_name"
-                  value={formData.last_name}
-                  onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                  className={errors.last_name ? 'border-red-500' : ''}
-                />
-                {errors.last_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.last_name}</p>
-                )}
-              </div>
-            </div>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+            <Section icon={UserRound} title="Personal information" description="Update the salesperson's registered name and employee reference.">
+              <Field label="SP Unique ID">
+                <Input value={salesperson.sp_unique_id} disabled className="h-9 bg-muted/50 text-muted-foreground" />
+              </Field>
+              <Field id="training_id" label="Training ID" error={errors.training_id}>
+                <Input id="training_id" value={formData.training_id} onChange={(e) => updateField("training_id", e.target.value)} className="h-9" placeholder="Enter training ID" />
+              </Field>
+              <Field id="first_name" label="First name" required error={errors.first_name}>
+                <Input id="first_name" value={formData.first_name} onChange={(e) => updateField("first_name", e.target.value)} className="h-9" />
+              </Field>
+              <Field id="middle_name" label="Middle name">
+                <Input id="middle_name" value={formData.middle_name} onChange={(e) => updateField("middle_name", e.target.value)} className="h-9" />
+              </Field>
+              <Field id="last_name" label="Last name" required error={errors.last_name}>
+                <Input id="last_name" value={formData.last_name} onChange={(e) => updateField("last_name", e.target.value)} className="h-9" />
+              </Field>
+            </Section>
 
-            <div>
-              <Label htmlFor="training_id">Training ID</Label>
-              <Input
-                id="training_id"
-                value={formData.training_id}
-                onChange={(e) => setFormData({ ...formData, training_id: e.target.value })}
-                className={errors.training_id ? 'border-red-500' : ''}
-              />
-              {errors.training_id && (
-                <p className="text-sm text-red-500 mt-1">{errors.training_id}</p>
-              )}
-            </div>
+            <Section icon={Contact} title="Contact information" description="Phone number and official email address.">
+              <Field id="mobile_number" label="Mobile number" required error={errors.mobile_number}>
+                <Input id="mobile_number" inputMode="numeric" maxLength={10} value={formData.mobile_number} onChange={(e) => updateField("mobile_number", e.target.value.replace(/\D/g, "").slice(0, 10))} className="h-9" />
+              </Field>
+              <Field id="email_id" label="Email address" required error={errors.email_id}>
+                <Input id="email_id" type="email" value={formData.email_id} onChange={(e) => updateField("email_id", e.target.value)} className="h-9" />
+              </Field>
+            </Section>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="current_working_branch">Working Branch</Label>
-                <Popover open={workingBranchOpen} onOpenChange={setWorkingBranchOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start text-left font-normal"
-                    >
-                      {formData.current_working_branch || "Select branch..."}
-                      <ChevronDown className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0 z-50" align="start" side="bottom" sideOffset={4}>
-                    <div className="p-2">
-                      <Input
-                        placeholder="Search branch..."
-                        value={workingBranchSearch}
-                        onChange={(e) => setWorkingBranchSearch(e.target.value)}
-                        className="mb-2"
-                      />
-                      <div className="max-h-48 overflow-y-auto">
-                        {branches
-                          .filter(b => b.branch_name.toLowerCase().includes(workingBranchSearch.toLowerCase()))
-                          .map((branch) => (
-                            <button
-                              key={branch.id}
-                              type="button"
-                              onClick={() => {
-                                setFormData({ ...formData, current_working_branch: branch.branch_name });
-                                setWorkingBranchOpen(false);
-                                setWorkingBranchSearch('');
-                              }}
-                              className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded"
-                            >
-                              {branch.branch_name} {branch.branch_code ? `(${branch.branch_code})` : ''}
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-                {errors.current_working_branch && (
-                  <p className="text-sm text-red-500 mt-1">{errors.current_working_branch}</p>
-                )}
-              </div>
-              <div>
-                <Label>Branches *</Label>
-                <BranchSelect
-                  selectedBranches={selectedBranches}
-                  onBranchesChange={setSelectedBranches}
+            <Section icon={IdCard} title="Branch assignment" description="Set the current working branch and the branches mapped to this SP.">
+              <Field label="Current working branch" required>
+                <WorkingBranchSelect
+                  value={formData.current_working_branch}
+                  onChange={(value) => updateField("current_working_branch", value)}
+                  error={errors.current_working_branch}
                 />
-                {errors.branches && (
-                  <p className="text-sm text-red-500 mt-1">{errors.branches}</p>
-                )}
-              </div>
-            </div>
+              </Field>
+              <Field label="Mapped branches" required error={errors.branches} hint="An Active SP must have at least one mapped branch.">
+                <BranchSelect selectedBranches={selectedBranches} onBranchesChange={setSelectedBranches} />
+              </Field>
+            </Section>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="irdai_urn">IRDAI URN *</Label>
-                <Input
-                  id="irdai_urn"
-                  value={formData.irdai_urn}
-                  onChange={(e) => setFormData({ ...formData, irdai_urn: e.target.value.toUpperCase() })}
-                  className={errors.irdai_urn ? 'border-red-500' : ''}
-                />
-                {errors.irdai_urn && (
-                  <p className="text-sm text-red-500 mt-1">{errors.irdai_urn}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="mobile_number">Mobile Number *</Label>
-                <Input
-                  id="mobile_number"
-                  value={formData.mobile_number}
-                  onChange={(e) => setFormData({ ...formData, mobile_number: e.target.value })}
-                  className={errors.mobile_number ? 'border-red-500' : ''}
-                />
-                {errors.mobile_number && (
-                  <p className="text-sm text-red-500 mt-1">{errors.mobile_number}</p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="email_id">Email ID *</Label>
-              <Input
-                id="email_id"
-                type="email"
-                value={formData.email_id}
-                onChange={(e) => setFormData({ ...formData, email_id: e.target.value })}
-                className={errors.email_id ? 'border-red-500' : ''}
-              />
-              {errors.email_id && (
-                <p className="text-sm text-red-500 mt-1">{errors.email_id}</p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="status">Status *</Label>
-                <select
-                  id="status"
-                  value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                  className="w-full border rounded-md px-3 py-2"
-                >
+            <Section icon={ShieldCheck} title="Regulatory & employment details" description="Manage IRDAI registration, status and certificate validity.">
+              <Field id="irdai_urn" label="IRDAI URN" required error={errors.irdai_urn}>
+                <Input id="irdai_urn" value={formData.irdai_urn} onChange={(e) => updateField("irdai_urn", e.target.value.toUpperCase())} className="h-9" />
+              </Field>
+              <Field id="status" label="SP status" required>
+                <select id="status" value={formData.status} onChange={(e) => updateField("status", e.target.value as SalesPerson["status"])} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
                   <option value="Exited">Exited</option>
                 </select>
+              </Field>
+              <Field id="effective_date" label="Effective date" required error={errors.effective_date}>
+                <Input id="effective_date" type="date" value={formData.effective_date} onChange={(e) => updateField("effective_date", e.target.value)} className="h-9" />
+              </Field>
+              <Field id="certificate_expiry_date" label="Certificate expiry date" required error={errors.certificate_expiry_date}>
+                <Input id="certificate_expiry_date" type="date" value={formData.certificate_expiry_date} onChange={(e) => updateField("certificate_expiry_date", e.target.value)} className="h-9" />
+              </Field>
+            </Section>
 
-                {showWarning && (
-                  <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-                    <p className="text-sm text-yellow-800 font-medium">
-                      ⚠️ Warning: This will end all active branch mappings for this salesperson.
-                    </p>
-                    <label className="flex items-center mt-2">
-                      <input
-                        type="checkbox"
-                        checked={warningConfirmed}
-                        onChange={(e) => setWarningConfirmed(e.target.checked)}
-                        className="mr-2"
-                      />
-                      <span className="text-sm text-yellow-800">I understand and want to proceed</span>
+            <Section icon={ShieldCheck} title="Identity details" description="Sensitive identifiers are masked by the API. Leave unchanged unless you need to replace them.">
+              <Field id="pan_number" label="PAN number" error={errors.pan_number} hint="Enter the complete PAN only if it needs to be changed.">
+                <Input id="pan_number" value={formData.pan_number} onFocus={() => { if (formData.pan_number.startsWith("X")) updateField("pan_number", ""); }} onChange={(e) => updateField("pan_number", e.target.value.toUpperCase())} maxLength={10} className="h-9 font-mono uppercase tracking-wide" />
+              </Field>
+              <Field id="aadhaar_number" label="Aadhaar number" error={errors.aadhaar_number} hint="Enter the complete 12-digit number only if it needs to be changed.">
+                <Input id="aadhaar_number" value={formData.aadhaar_number} onFocus={() => { if (formData.aadhaar_number.startsWith("X")) updateField("aadhaar_number", ""); }} onChange={(e) => updateField("aadhaar_number", e.target.value.replace(/\D/g, "").slice(0, 12))} maxLength={12} className="h-9 font-mono tracking-wide" />
+              </Field>
+              <div className="sm:col-span-2">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-medium">PAN card document</p>
+                    <p className="text-[11px] text-muted-foreground">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
+                  </div>
+                  {salesperson.has_pan_card && !panCardFile && <Badge variant="secondary">Already uploaded</Badge>}
+                </div>
+                {newPanPreviewUrl ? (
+                  <div className="rounded-lg border bg-muted/20 p-3">
+                    <div className="flex items-center justify-between gap-3 pb-2">
+                      <div className="flex min-w-0 items-center gap-2 text-xs">
+                        <FileImage className="h-4 w-4 shrink-0 text-primary" />
+                        <span className="truncate font-medium">{panCardFile?.name}</span>
+                        <span className="shrink-0 text-muted-foreground">{panCardFile ? `${(panCardFile.size / 1024).toFixed(0)} KB` : ""}</span>
+                      </div>
+                      <Button type="button" variant="ghost" size="sm" onClick={clearNewPanCard}><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
+                    </div>
+                    <img src={newPanPreviewUrl} alt="New PAN card preview" className="mx-auto max-h-48 max-w-full rounded border bg-white object-contain" />
+                  </div>
+                ) : (
+                  <div className="grid gap-3 rounded-lg border border-dashed p-3 sm:grid-cols-2">
+                    <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-muted/30 p-2">
+                      {panLoading ? (
+                        <span className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
+                      ) : currentPanUrl ? (
+                        <img src={currentPanUrl} alt="Current PAN card" className="max-h-28 max-w-full object-contain" />
+                      ) : salesperson.has_pan_card ? (
+                        <span className="text-xs text-muted-foreground">Current PAN card uploaded</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No PAN card uploaded</span>
+                      )}
+                    </div>
+                    <label htmlFor="pan_card" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border bg-background px-3 py-4 text-center transition hover:bg-muted/40">
+                      <Upload className="h-5 w-5 text-muted-foreground" />
+                      <span className="text-xs font-medium">Choose replacement image</span>
+                      <span className="text-[11px] text-muted-foreground">JPG or PNG · Max 2 MB</span>
+                      <Input id="pan_card" type="file" accept="image/jpeg,image/png" onChange={handlePanCardChange} className="hidden" />
                     </label>
                   </div>
                 )}
+                {errors.pan_card && <p className="mt-1 text-xs text-destructive">{errors.pan_card}</p>}
               </div>
-              <div>
-                <Label htmlFor="effective_date">Effective Date *</Label>
-                <Input
-                  id="effective_date"
-                  type="date"
-                  value={formData.effective_date}
-                  onChange={(e) => setFormData({ ...formData, effective_date: e.target.value })}
-                  className={errors.effective_date ? 'border-red-500' : ''}
-                />
-                {errors.effective_date && (
-                  <p className="text-sm text-red-500 mt-1">{errors.effective_date}</p>
-                )}
-              </div>
-            </div>
+            </Section>
 
-            <div>
-              <Label htmlFor="certificate_expiry_date">Certificate Expiry Date *</Label>
-              <Input
-                id="certificate_expiry_date"
-                type="date"
-                value={formData.certificate_expiry_date}
-                onChange={(e) => setFormData({ ...formData, certificate_expiry_date: e.target.value })}
-                className={errors.certificate_expiry_date ? 'border-red-500' : ''}
-              />
-              {errors.certificate_expiry_date && (
-                <p className="text-sm text-red-500 mt-1">{errors.certificate_expiry_date}</p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="pan_number">PAN Number</Label>
-                <Input
-                  id="pan_number"
-                  value={formData.pan_number}
-                  onChange={(e) => setFormData({ ...formData, pan_number: e.target.value.toUpperCase() })}
-                  className={errors.pan_number ? 'border-red-500' : ''}
-                />
-                {errors.pan_number && (
-                  <p className="text-sm text-red-500 mt-1">{errors.pan_number}</p>
-                )}
-                <p className="text-xs text-muted-foreground mt-1">Leave unchanged to keep existing value</p>
-              </div>
-              <div>
-                <Label htmlFor="aadhaar_number">Aadhaar Number</Label>
-                <Input
-                  id="aadhaar_number"
-                  value={formData.aadhaar_number}
-                  onChange={(e) => setFormData({ ...formData, aadhaar_number: e.target.value })}
-                  className={errors.aadhaar_number ? 'border-red-500' : ''}
-                />
-                {errors.aadhaar_number && (
-                  <p className="text-sm text-red-500 mt-1">{errors.aadhaar_number}</p>
-                )}
-                <p className="text-xs text-muted-foreground mt-1">Leave unchanged to keep existing value</p>
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="pan_card">Update PAN Card (Optional)</Label>
-              {panPreviewUrl ? (
-                <div className="mt-2 p-4 border rounded-lg bg-gray-50">
-                  <img
-                    src={panPreviewUrl}
-                    alt="PAN Card Preview"
-                    className="max-w-full max-h-96 object-contain mx-auto"
-                  />
-                  <div className="flex justify-between items-center mt-2">
-                    <p className="text-sm text-muted-foreground">
-                      {panCardFile?.name} ({panCardFile ? (panCardFile.size / 1024).toFixed(1) : 0} KB)
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handlePanCardCancel}
-                    >
-                      Cancel
-                    </Button>
+            {showWarning && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold">This status change will end active branch mappings.</p>
+                    <p className="text-xs">Changing this SP from Active to {formData.status} will close all currently active branch mappings.</p>
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                      <input type="checkbox" checked={warningConfirmed} onChange={(e) => setWarningConfirmed(e.target.checked)} className="h-4 w-4 rounded border-amber-400" />
+                      I understand and want to proceed.
+                    </label>
                   </div>
                 </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="pan_card"
-                    type="file"
-                    accept="image/jpeg,image/jpg,image/png"
-                    onChange={handlePanCardChange}
-                    className={errors.pan_card ? 'border-red-500' : ''}
-                  />
-                  <Upload className="h-4 w-4 text-gray-400" />
-                </div>
-              )}
-              {errors.pan_card && (
-                <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
-              )}
-              {salesperson.has_pan_card && !panCardFile && (
-                <p className="text-xs text-muted-foreground mt-1">Current: PAN card already uploaded</p>
-              )}
-              <p className="text-xs text-muted-foreground">Max file size: 2MB. Formats: JPG, PNG</p>
-            </div>
-
-            {formData.status !== 'Active' && (
-              <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
-                <p className="text-sm text-gray-600">
-                  Branch mappings will be ended when status changes to {formData.status}.
-                </p>
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading || (showWarning && !warningConfirmed)}>
-              {loading ? 'Updating...' : 'Save Changes'}
+
+          <DialogFooter className="sticky bottom-0 border-t bg-background px-5 py-3 sm:px-6">
+            <div className="mr-auto hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Changes are saved to the SP record
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={loading}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={loading || (showWarning && !warningConfirmed)}>
+              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {loading ? "Saving changes..." : "Save changes"}
             </Button>
           </DialogFooter>
         </form>
