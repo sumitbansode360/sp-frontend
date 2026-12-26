@@ -13,12 +13,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight,
-  FileImage, Download, SlidersHorizontal, RotateCcw, Users,
+  FileImage, Download, SlidersHorizontal, RotateCcw, Users, Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import SPCreateModal from "@/components/SPCreateModal";
 import SPDetailModal from "@/components/SPDetailModal";
 import SPEditModal from "@/components/SPEditModal";
+import SPBulkUploadModal from "@/components/SPBulkUploadModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
@@ -57,6 +58,7 @@ export default function SalesPersonsPage() {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
   const [selectedSP, setSelectedSP] = useState<SalesPerson | null>(null);
   const [spToDelete, setSpToDelete] = useState<SalesPerson | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -270,11 +272,16 @@ export default function SalesPersonsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Sales Person Master</h1>
           <p className="mt-1 text-sm text-muted-foreground">Manage salesperson profiles, branch assignments and regulatory details.</p>
         </div>
-        {canCreate && (
-          <Button onClick={() => setShowCreateModal(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Create Sales Person
+        <div className="flex gap-2">
+          <Button onClick={() => setShowBulkUploadModal(true)} variant="outline">
+            <Upload className="mr-2 h-4 w-4" /> Bulk Upload
           </Button>
-        )}
+          {canCreate && (
+            <Button onClick={() => setShowCreateModal(true)}>
+              <Plus className="mr-2 h-4 w-4" /> Create Sales Person
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card className="w-full min-w-0 max-w-full border shadow-sm">
@@ -491,6 +498,7 @@ export default function SalesPersonsPage() {
       </Card>
 
       {showCreateModal && <SPCreateModal onClose={() => setShowCreateModal(false)} onSuccess={() => { setShowCreateModal(false); fetchSalesPersons(); }} />}
+      {showBulkUploadModal && <SPBulkUploadModal onClose={() => setShowBulkUploadModal(false)} onSuccess={() => { setShowBulkUploadModal(false); fetchSalesPersons(); }} />}
       {showDetailModal && selectedSP && <SPDetailModal salesperson={selectedSP} onClose={() => { setShowDetailModal(false); setSelectedSP(null); }} />}
       {showEditModal && selectedSP && <SPEditModal salesperson={selectedSP} onClose={() => { setShowEditModal(false); setSelectedSP(null); }} onSuccess={() => { setShowEditModal(false); setSelectedSP(null); fetchSalesPersons(); }} />}
       {showDeleteModal && spToDelete && (

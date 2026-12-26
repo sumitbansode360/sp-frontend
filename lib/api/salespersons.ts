@@ -110,4 +110,64 @@ export const salespersonsApi = {
     });
     return response.data;
   },
+
+  downloadBulkTemplate: async (): Promise<void> => {
+    const response = await api.get('/api/salespersons/bulk-template/', {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'SP_Bulk_Upload_Template.xlsx';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  bulkUploadSalespersons: async (file: File): Promise<{
+    success: boolean;
+    data?: any;
+    errorBlob?: Blob;
+    errorFileName?: string;
+  }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // Use responseType blob to handle both JSON and XLSX responses
+    const response = await api.post('/api/salespersons/bulk-upload/', formData, {
+      responseType: 'blob',
+    });
+
+    // Check content type to determine response type
+    const contentType = response.headers['content-type'] || '';
+
+    if (contentType.includes('application/json')) {
+      // Parse as JSON (success or API error)
+      const text = await response.data.text();
+      const data = JSON.parse(text);
+      return { success: true, data };
+    } else if (contentType.includes('spreadsheetml')) {
+      // XLSX error workbook
+      return {
+        success: false,
+        errorBlob: response.data,
+        errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+      };
+    } else {
+      // Unexpected content type, try to parse as JSON
+      try {
+        const text = await response.data.text();
+        const data = JSON.parse(text);
+        return { success: true, data };
+      } catch {
+        // If not JSON, return as blob
+        return {
+          success: false,
+          errorBlob: response.data,
+          errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+        };
+      }
+    }
+  },
 };
