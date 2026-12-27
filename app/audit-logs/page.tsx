@@ -180,198 +180,326 @@ export default function AuditLogsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-h-screen w-full max-w-full space-y-4 overflow-x-hidden bg-[#eef4fb] p-4 md:p-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Audit Logs</h1>
-          <p className="mt-1 text-sm text-muted-foreground">View all system activity and changes for compliance tracking.</p>
+          <div className="text-xs text-slate-500">Home / Audit Logs</div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Audit Logs</h1>
+          <p className="mt-0.5 text-sm text-slate-600">
+            View all system activity and changes for compliance tracking.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            onClick={exportToExcel}
+            disabled={!totalCount || loading}
+            className="bg-blue-700 text-white shadow-sm hover:bg-blue-800"
+          >
+            <Download className="mr-2 h-4 w-4" /> Export to Excel
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={clearFilters}
+            className="border-blue-200/90 bg-white text-slate-800 hover:bg-blue-50"
+          >
+            <RotateCcw className="mr-2 h-3.5 w-3.5 text-blue-700" /> Clear filters
+          </Button>
         </div>
       </div>
 
-      <Card className="border shadow-sm">
-        <CardContent className="space-y-4 p-4 sm:p-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="border-blue-200/80 bg-white shadow-sm">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-slate-500">Total Events</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{totalCount}</p>
+            <p className="mt-0.5 text-xs text-blue-700">All logged activities</p>
+          </CardContent>
+        </Card>
+        <Card className="border-blue-200/80 bg-white shadow-sm">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-slate-500">Page Events</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{auditLogs.length}</p>
+            <p className="mt-0.5 text-xs text-slate-500">Loaded in current view</p>
+          </CardContent>
+        </Card>
+        <Card className="border-blue-200/80 bg-white shadow-sm">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-slate-500">Unique Actors</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {new Set(auditLogs.map((l) => l.actor_email || "System")).size}
+            </p>
+            <p className="mt-0.5 text-xs text-blue-700">Active in current page</p>
+          </CardContent>
+        </Card>
+        <Card className="border-blue-200/80 bg-white shadow-sm">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-slate-500">Active Sources</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {new Set(auditLogs.map((l) => l.source_display).filter(Boolean)).size}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">UI, API &amp; sync feeds</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="w-full min-w-0 max-w-full border-blue-200/80 bg-white shadow-sm">
+        <CardContent className="min-w-0 space-y-3 p-3 sm:p-4">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2">
-              <div className="rounded-md bg-primary/10 p-2 text-primary"><SlidersHorizontal className="h-4 w-4" /></div>
-              <div>
-                <h2 className="text-sm font-semibold">Search & filters</h2>
-                <p className="text-xs text-muted-foreground">Refine the audit log list using the fields below.</p>
+              <div className="rounded-md bg-blue-50 p-2 text-blue-700">
+                <SlidersHorizontal className="h-4 w-4" />
               </div>
-              {activeFilterCount > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{activeFilterCount} active</span>}
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Search &amp; Filters</h2>
+                <p className="text-xs text-slate-500">Refine the audit log list using the fields below.</p>
+              </div>
+              {activeFilterCount > 0 && (
+                <span className="rounded-full bg-blue-700 px-2 py-0.5 text-xs font-medium text-white">
+                  {activeFilterCount} active
+                </span>
+              )}
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={clearFilters}
-              className="h-8 border-input bg-background font-medium text-foreground shadow-sm hover:bg-muted"
-            >
-              <RotateCcw className="mr-2 h-3.5 w-3.5" /> Clear filters
-            </Button>
           </div>
 
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
-              <label className="relative block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Search</span>
-                <Search className="pointer-events-none absolute left-3 top-[30px] h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-6">
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-slate-600">Search</span>
+              <span className="relative block">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-2.5 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-blue-700/70"
+                />
                 <Input
                   placeholder="Actor email, entity ID…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="h-9 pl-8 text-xs"
+                  className="h-9 w-full border-blue-200/90 bg-white pl-8 text-xs focus-visible:ring-blue-600"
                 />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Action</span>
-                <select
-                  value={actionFilter}
-                  onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="">All actions</option>
-                  <option value="CREATE">Create</option>
-                  <option value="UPDATE">Update</option>
-                  <option value="DELETE">Delete</option>
-                  <option value="LOGIN">Login</option>
-                  <option value="LOGOUT">Logout</option>
-                  <option value="SYNC">CAS Sync</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Entity Type</span>
-                <select
-                  value={entityTypeFilter}
-                  onChange={(e) => { setEntityTypeFilter(e.target.value); setPage(1); }}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="">All entity types</option>
-                  <option value="SalesPerson">Sales Person</option>
-                  <option value="BranchMapping">Branch Mapping</option>
-                  <option value="Branch">Branch</option>
-                  <option value="User">User</option>
-                </select>
-              </label>
-            </div>
+              </span>
+            </label>
 
-            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Source</span>
-                <select
-                  value={sourceFilter}
-                  onChange={(e) => { setSourceFilter(e.target.value); setPage(1); }}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="">All sources</option>
-                  <option value="UI">User Interface</option>
-                  <option value="CAS_SYNC">CAS Sync</option>
-                  <option value="API">API</option>
-                  <option value="SYSTEM">System</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Timestamp From</span>
-                <Input
-                  type="datetime-local"
-                  value={timestampFrom}
-                  max={timestampTo || undefined}
-                  onChange={(e) => { setTimestampFrom(e.target.value); setPage(1); }}
-                  className="h-9 text-xs"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Timestamp To</span>
-                <Input
-                  type="datetime-local"
-                  value={timestampTo}
-                  min={timestampFrom || undefined}
-                  onChange={(e) => { setTimestampTo(e.target.value); setPage(1); }}
-                  className="h-9 text-xs"
-                />
-              </label>
-            </div>
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-slate-600">Action</span>
+              <select
+                value={actionFilter}
+                onChange={(e) => {
+                  setActionFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 w-full rounded-md border border-blue-200/90 bg-white px-2.5 text-xs text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                <option value="">All actions</option>
+                <option value="CREATE">Create</option>
+                <option value="UPDATE">Update</option>
+                <option value="DELETE">Delete</option>
+                <option value="LOGIN">Login</option>
+                <option value="LOGOUT">Logout</option>
+                <option value="SYNC">CAS Sync</option>
+              </select>
+            </label>
+
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-slate-600">Entity Type</span>
+              <select
+                value={entityTypeFilter}
+                onChange={(e) => {
+                  setEntityTypeFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 w-full rounded-md border border-blue-200/90 bg-white px-2.5 text-xs text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                <option value="">All entity types</option>
+                <option value="SalesPerson">Sales Person</option>
+                <option value="BranchMapping">Branch Mapping</option>
+                <option value="Branch">Branch</option>
+                <option value="User">User</option>
+              </select>
+            </label>
+
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-slate-600">Source</span>
+              <select
+                value={sourceFilter}
+                onChange={(e) => {
+                  setSourceFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 w-full rounded-md border border-blue-200/90 bg-white px-2.5 text-xs text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                <option value="">All sources</option>
+                <option value="UI">User Interface</option>
+                <option value="CAS_SYNC">CAS Sync</option>
+                <option value="API">API</option>
+                <option value="SYSTEM">System</option>
+              </select>
+            </label>
+
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-slate-600">Timestamp From</span>
+              <Input
+                type="datetime-local"
+                value={timestampFrom}
+                max={timestampTo || undefined}
+                onChange={(e) => {
+                  setTimestampFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 min-w-0 border-blue-200/90 bg-white px-2 text-xs focus-visible:ring-blue-600"
+              />
+            </label>
+
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-slate-600">Timestamp To</span>
+              <Input
+                type="datetime-local"
+                value={timestampTo}
+                min={timestampFrom || undefined}
+                onChange={(e) => {
+                  setTimestampTo(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 min-w-0 border-blue-200/90 bg-white px-2 text-xs focus-visible:ring-blue-600"
+              />
+            </label>
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">Rows per page</span>
-          <select
-            value={pageSize}
-            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-          >
-            <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option>
-          </select>
-          <span className="hidden sm:inline">{showingStart}–{showingEnd} of {totalCount}</span>
-        </div>
-        <Button variant="outline" size="sm" onClick={exportToExcel} disabled={!totalCount || loading} className="h-8 self-start sm:self-auto">
-          <Download className="mr-2 h-3.5 w-3.5" /> Export to Excel
-        </Button>
-      </div>
-
-      <Card className="overflow-hidden border shadow-sm">
-        <div className="flex flex-col justify-between gap-2 border-b px-4 py-3 sm:flex-row sm:items-center">
+      <Card className="w-full min-w-0 max-w-full overflow-hidden border-blue-200/80 bg-white shadow-sm">
+        <div className="flex min-w-0 flex-col justify-between gap-2 border-b border-blue-100 bg-blue-50/40 px-4 py-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
-            <History className="h-4 w-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold">Audit log records</h2>
-            <span className="text-xs text-muted-foreground">({totalCount} total)</span>
+            <History className="h-4 w-4 text-blue-700" />
+            <h2 className="text-sm font-semibold text-slate-900">Audit log records</h2>
+            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
+              {totalCount} total
+            </span>
           </div>
-          <div className="text-xs text-muted-foreground">Showing {showingStart}–{showingEnd} of {totalCount}</div>
+          <div className="flex items-center gap-3 text-xs text-slate-600">
+            <label className="flex items-center gap-1.5">
+              <span>Rows per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="h-7 rounded-md border border-blue-200 bg-white px-2 text-xs text-slate-800"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+            <span>
+              Showing {showingStart}–{showingEnd} of {totalCount}
+            </span>
+          </div>
         </div>
 
         <div className="w-full overflow-x-auto">
-          <Table>
+          <Table className="w-full table-fixed">
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="min-w-[180px] whitespace-nowrap text-xs">Timestamp</TableHead>
-                <TableHead className="min-w-[200px] whitespace-nowrap text-xs">Actor</TableHead>
-                <TableHead className="min-w-[120px] whitespace-nowrap text-xs">Action</TableHead>
-                <TableHead className="min-w-[150px] whitespace-nowrap text-xs">Entity Type</TableHead>
-                <TableHead className="min-w-[150px] whitespace-nowrap text-xs">Entity ID</TableHead>
-                <TableHead className="min-w-[120px] whitespace-nowrap text-xs">Source</TableHead>
-                <TableHead className="sticky right-0 z-10 min-w-[100px] whitespace-nowrap bg-muted/90 text-right text-xs">Actions</TableHead>
+              <TableRow className="border-blue-100 bg-blue-50/70 hover:bg-blue-50/70">
+                <TableHead className="w-[60px] whitespace-nowrap text-xs font-semibold text-blue-950">Sr No</TableHead>
+                <TableHead className="w-[18%] whitespace-nowrap text-xs font-semibold text-blue-950">Timestamp</TableHead>
+                <TableHead className="w-[22%] whitespace-nowrap text-xs font-semibold text-blue-950">Actor</TableHead>
+                <TableHead className="w-[12%] whitespace-nowrap text-xs font-semibold text-blue-950">Action</TableHead>
+                <TableHead className="w-[13%] whitespace-nowrap text-xs font-semibold text-blue-950">Entity Type</TableHead>
+                <TableHead className="w-[11%] whitespace-nowrap text-xs font-semibold text-blue-950">Entity ID</TableHead>
+                <TableHead className="w-[13%] whitespace-nowrap text-xs font-semibold text-blue-950">Source</TableHead>
+                <TableHead className="sticky right-0 z-10 w-[96px] whitespace-nowrap border-l border-blue-200/70 bg-blue-50/95 text-right text-xs font-semibold text-blue-950 backdrop-blur">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={7} className="h-28 text-center text-sm text-muted-foreground">Loading audit logs…</TableCell></TableRow>
+                <TableRow>
+                  <TableCell colSpan={8} className="h-28 text-center text-sm text-slate-500">
+                    Loading audit logs…
+                  </TableCell>
+                </TableRow>
               ) : auditLogs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-32 text-center">
+                  <TableCell colSpan={8} className="h-32 text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <History className="h-6 w-6 text-muted-foreground/50" />
-                      <p className="text-sm font-medium">No audit logs found</p>
-                      <p className="text-xs text-muted-foreground">Try adjusting the search or filters.</p>
-                      {activeFilterCount > 0 && <Button variant="link" size="sm" onClick={clearFilters}>Clear filters</Button>}
+                      <History className="h-6 w-6 text-blue-400" />
+                      <p className="text-sm font-medium text-slate-800">No audit logs found</p>
+                      <p className="text-xs text-slate-500">Try adjusting the search or filters.</p>
+                      {activeFilterCount > 0 && (
+                        <Button variant="link" size="sm" className="text-blue-700" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
-              ) : auditLogs.map((log) => (
-                <TableRow key={log.id} className="align-middle">
-                  <TableCell className="whitespace-nowrap text-xs">{formatDate(log.timestamp)}</TableCell>
-                  <TableCell className="max-w-[220px] truncate text-sm" title={log.actor_email || "System"}>{log.actor_email || "System"}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs"><span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium">{log.action_display}</span></TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{log.entity_type}</TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">{log.entity_id}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{log.source_display}</TableCell>
-                  <TableCell className="sticky right-0 z-10 bg-background text-right">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" title="View details" onClick={() => handleViewDetails(log)}><Eye className="h-4 w-4" /></Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              ) : (
+                auditLogs.map((log, index) => (
+                  <TableRow key={log.id} className="group border-blue-100/70 align-middle hover:bg-blue-50/40">
+                    <TableCell className="whitespace-nowrap text-xs text-slate-500">
+                      {(page - 1) * pageSize + index + 1}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-slate-800">
+                      {formatDate(log.timestamp)}
+                    </TableCell>
+                    <TableCell className="truncate text-sm text-slate-900" title={log.actor_email || "System"}>
+                      {log.actor_email || "System"}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">
+                      <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
+                        {log.action_display}
+                      </span>
+                    </TableCell>
+                    <TableCell className="truncate text-xs text-slate-800">{log.entity_type}</TableCell>
+                    <TableCell className="truncate font-mono text-xs text-slate-800">{log.entity_id}</TableCell>
+                    <TableCell className="truncate text-xs text-slate-800">{log.source_display}</TableCell>
+                    <TableCell className="sticky right-0 z-10 border-l border-blue-200/70 bg-white text-right group-hover:bg-blue-50/60">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 border-blue-200 px-2 text-xs text-blue-900 hover:bg-blue-50"
+                        title="View details"
+                        onClick={() => handleViewDetails(log)}
+                      >
+                        <Eye className="mr-1 h-3.5 w-3.5 text-blue-700" /> View
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
 
-        <div className="flex flex-col justify-between gap-3 border-t px-4 py-3 sm:flex-row sm:items-center">
-          <div className="text-xs text-muted-foreground">{showingStart}–{showingEnd} of {totalCount} records</div>
+        <div className="flex min-w-0 flex-col justify-between gap-3 border-t border-blue-100 bg-white px-4 py-3 sm:flex-row sm:items-center">
+          <div className="text-xs text-slate-600">
+            {showingStart}–{showingEnd} of {totalCount} records
+          </div>
           <div className="flex items-center gap-2">
-            <span className="mr-1 text-xs text-muted-foreground">Page {Math.min(page, Math.max(totalPages, 1))} of {Math.max(totalPages, 1)}</span>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1 || loading}>
+            <span className="mr-1 text-xs text-slate-600">
+              Page {Math.min(page, Math.max(totalPages, 1))} of {Math.max(totalPages, 1)}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 border-blue-200 text-blue-900 hover:bg-blue-50"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1 || loading}
+            >
               <ChevronLeft className="mr-1 h-4 w-4" /> Previous
             </Button>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages || loading}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 border-blue-200 text-blue-900 hover:bg-blue-50"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages || loading}
+            >
               Next <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           </div>
@@ -379,69 +507,69 @@ export default function AuditLogsPage() {
       </Card>
 
       <Dialog open={showDetailModal} onOpenChange={setShowDetailModal}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto border-blue-200/80">
           <DialogHeader>
-            <DialogTitle>Audit Log Details</DialogTitle>
+            <DialogTitle className="text-slate-900">Audit Log Details</DialogTitle>
           </DialogHeader>
           {selectedLog && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="font-medium text-muted-foreground">Timestamp:</span>
-                  <p className="mt-1">{formatDate(selectedLog.timestamp)}</p>
+                  <span className="font-medium text-slate-500">Timestamp:</span>
+                  <p className="mt-1 text-slate-900">{formatDate(selectedLog.timestamp)}</p>
                 </div>
                 <div>
-                  <span className="font-medium text-muted-foreground">Actor:</span>
-                  <p className="mt-1">{selectedLog.actor_email || "System"}</p>
+                  <span className="font-medium text-slate-500">Actor:</span>
+                  <p className="mt-1 text-slate-900">{selectedLog.actor_email || "System"}</p>
                 </div>
                 <div>
-                  <span className="font-medium text-muted-foreground">Action:</span>
-                  <p className="mt-1">{selectedLog.action_display}</p>
+                  <span className="font-medium text-slate-500">Action:</span>
+                  <p className="mt-1 text-slate-900">{selectedLog.action_display}</p>
                 </div>
                 <div>
-                  <span className="font-medium text-muted-foreground">Source:</span>
-                  <p className="mt-1">{selectedLog.source_display}</p>
+                  <span className="font-medium text-slate-500">Source:</span>
+                  <p className="mt-1 text-slate-900">{selectedLog.source_display}</p>
                 </div>
                 <div>
-                  <span className="font-medium text-muted-foreground">Entity Type:</span>
-                  <p className="mt-1">{selectedLog.entity_type}</p>
+                  <span className="font-medium text-slate-500">Entity Type:</span>
+                  <p className="mt-1 text-slate-900">{selectedLog.entity_type}</p>
                 </div>
                 <div>
-                  <span className="font-medium text-muted-foreground">Entity ID:</span>
-                  <p className="mt-1 font-mono">{selectedLog.entity_id}</p>
+                  <span className="font-medium text-slate-500">Entity ID:</span>
+                  <p className="mt-1 font-mono text-slate-900">{selectedLog.entity_id}</p>
                 </div>
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <h3 className="mb-2 font-semibold text-sm">Old Values</h3>
+                  <h3 className="mb-2 text-sm font-semibold text-slate-900">Old Values</h3>
                   {selectedLog.old_values ? (
-                    <div className="rounded-md border bg-muted/50 p-3">
+                    <div className="rounded-md border border-blue-100 bg-blue-50/40 p-3">
                       {Object.entries(selectedLog.old_values).map(([key, value]) => (
-                        <div key={key} className="flex gap-2 text-sm py-1">
-                          <span className="font-medium text-muted-foreground min-w-[120px]">{key}:</span>
-                          <span className="break-all">{String(value)}</span>
+                        <div key={key} className="flex gap-2 py-1 text-sm">
+                          <span className="min-w-[120px] font-medium text-slate-500">{key}:</span>
+                          <span className="break-all text-slate-800">{String(value)}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground italic">N/A (CREATE operation)</p>
+                    <p className="text-sm italic text-slate-500">N/A (CREATE operation)</p>
                   )}
                 </div>
 
                 <div>
-                  <h3 className="mb-2 font-semibold text-sm">New Values</h3>
+                  <h3 className="mb-2 text-sm font-semibold text-slate-900">New Values</h3>
                   {selectedLog.new_values ? (
-                    <div className="rounded-md border bg-muted/50 p-3">
+                    <div className="rounded-md border border-blue-100 bg-blue-50/40 p-3">
                       {Object.entries(selectedLog.new_values).map(([key, value]) => (
-                        <div key={key} className="flex gap-2 text-sm py-1">
-                          <span className="font-medium text-muted-foreground min-w-[120px]">{key}:</span>
-                          <span className="break-all">{String(value)}</span>
+                        <div key={key} className="flex gap-2 py-1 text-sm">
+                          <span className="min-w-[120px] font-medium text-slate-500">{key}:</span>
+                          <span className="break-all text-slate-800">{String(value)}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground italic">N/A (DELETE operation)</p>
+                    <p className="text-sm italic text-slate-500">N/A (DELETE operation)</p>
                   )}
                 </div>
               </div>

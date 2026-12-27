@@ -266,259 +266,495 @@ export default function SalesPersonsPage() {
   }
 
   return (
-    <div className="min-w-0 w-full max-w-full space-y-4 overflow-hidden">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Sales Person Master</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Manage salesperson profiles, branch assignments and regulatory details.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setShowBulkUploadModal(true)} variant="outline">
-            <Upload className="mr-2 h-4 w-4" /> Bulk Upload
-          </Button>
-          {canCreate && (
-            <Button onClick={() => setShowCreateModal(true)}>
-              <Plus className="mr-2 h-4 w-4" /> Create Sales Person
-            </Button>
-          )}
-        </div>
+  <div className="min-h-screen w-full max-w-full space-y-4 overflow-x-hidden bg-[#eef4fb] p-4 md:p-6">
+    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div>
+        <div className="text-xs text-slate-500">Home / Sales Person Master</div>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sales Person Master</h1>
+        <p className="mt-0.5 text-sm text-slate-600">
+          Manage salesperson profiles, branch assignments and regulatory details.
+        </p>
       </div>
-
-      <Card className="w-full min-w-0 max-w-full border shadow-sm">
-        <CardContent className="min-w-0 space-y-3 p-3 sm:p-4">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2">
-              <div className="rounded-md bg-primary/10 p-2 text-primary"><SlidersHorizontal className="h-4 w-4" /></div>
-              <div>
-                <h2 className="text-sm font-semibold">Search & filters</h2>
-                <p className="text-xs text-muted-foreground">Refine the SP list using the fields below.</p>
-              </div>
-              {activeFilterCount > 0 && <Badge className="ml-1">{activeFilterCount} active</Badge>}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={clearFilters}
-              className="h-8 border-input bg-background font-medium text-foreground shadow-sm hover:bg-muted"
-            >
-              <RotateCcw className="mr-2 h-3.5 w-3.5" /> Clear filters
-            </Button>
-          </div>
-
-          <div className="min-w-0 space-y-2.5">
-            <div className="grid min-w-0 grid-cols-1 gap-2.5 xl:grid-cols-3">
-              <label className="block min-w-0">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Search SP</span>
-                <span className="relative block">
-                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Name, SP ID, URN, email, mobile…"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="h-9 w-full pl-9 text-xs"
-                  />
-                </span>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Branch (mapped branch)</span>
-                <Input
-                  value={branchFilter}
-                  onChange={(e) => { setBranchFilter(e.target.value); setPage(1); }}
-                  placeholder="Enter exact branch name"
-                  className="h-9 text-xs"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">IRDAI URN</span>
-                <Input
-                  value={irdaiUrnFilter}
-                  onChange={(e) => { setIrdaiUrnFilter(e.target.value); setPage(1); }}
-                  placeholder="Search URN"
-                  className="h-9 text-xs"
-                />
-              </label>
-            </div>
-
-            <div className="grid min-w-0 grid-cols-1 gap-2.5 xl:grid-cols-[0.8fr_1.1fr_1.1fr]">
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-muted-foreground">SP Status</span>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="">All statuses</option>
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="Exited">Exited</option>
-                </select>
-              </label>
-
-              <fieldset className="min-w-0 rounded-lg border border-border/80 bg-muted/30 p-2">
-                <legend className="px-1 text-[11px] font-semibold text-foreground">Certificate expiry</legend>
-                <div className="grid min-w-0 grid-cols-2 gap-2">
-                  <label className="min-w-0 space-y-1">
-                    <span className="block text-[10px] text-muted-foreground">From</span>
-                    <Input aria-label="Certificate expiry from" type="date" value={certExpiryFrom} max={certExpiryTo || undefined} onChange={(e) => { setCertExpiryFrom(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
-                  </label>
-                  <label className="min-w-0 space-y-1">
-                    <span className="block text-[10px] text-muted-foreground">To</span>
-                    <Input aria-label="Certificate expiry to" type="date" value={certExpiryTo} min={certExpiryFrom || undefined} onChange={(e) => { setCertExpiryTo(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
-                  </label>
-                </div>
-              </fieldset>
-
-              <fieldset className="min-w-0 rounded-lg border border-border/80 bg-muted/30 p-2">
-                <legend className="px-1 text-[11px] font-semibold text-foreground">Effective date</legend>
-                <div className="grid min-w-0 grid-cols-2 gap-2">
-                  <label className="min-w-0 space-y-1">
-                    <span className="block text-[10px] text-muted-foreground">From</span>
-                    <Input aria-label="Effective date from" type="date" value={effectiveFrom} max={effectiveTo || undefined} onChange={(e) => { setEffectiveFrom(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
-                  </label>
-                  <label className="min-w-0 space-y-1">
-                    <span className="block text-[10px] text-muted-foreground">To</span>
-                    <Input aria-label="Effective date to" type="date" value={effectiveTo} min={effectiveFrom || undefined} onChange={(e) => { setEffectiveTo(e.target.value); setPage(1); }} className="h-8 min-w-0 w-full bg-background px-2 text-xs" />
-                  </label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-
-        </CardContent>
-      </Card>
-
-      <div className="flex w-full min-w-0 max-w-full flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">Rows per page</span>
-          <select
-            value={pageSize}
-            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+      <div className="flex flex-wrap gap-2">
+        {/* {canCreate && ( */}
+          <Button
+            onClick={() => setShowCreateModal(true)}
+            className="bg-blue-700 text-white shadow-sm hover:bg-blue-800"
           >
-            <option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option>
-          </select>
-          <span className="hidden sm:inline">{showingStart}–{showingEnd} of {totalCount}</span>
-        </div>
-        <Button variant="outline" size="sm" onClick={exportCurrentRows} disabled={!totalCount || loading} className="h-8 self-start sm:self-auto">
-          <Download className="mr-2 h-3.5 w-3.5" /> Export to Excel
+            <Plus className="mr-2 h-4 w-4" /> Create Sales Person
+          </Button>
+        {/* )} */}
+        <Button
+          onClick={() => setShowBulkUploadModal(true)}
+          variant="outline"
+          className="border-blue-200/90 bg-white text-slate-800 hover:bg-blue-50"
+        >
+          <Upload className="mr-2 h-4 w-4 text-blue-700" /> Bulk Upload
+        </Button>
+        <Button
+          variant="outline"
+          onClick={exportCurrentRows}
+          disabled={!totalCount || loading}
+          className="border-blue-200/90 bg-white text-slate-800 hover:bg-blue-50"
+        >
+          <Download className="mr-2 h-4 w-4 text-blue-700" /> Export to Excel
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={clearFilters}
+          className="border-blue-200/90 bg-white text-slate-800 hover:bg-blue-50"
+        >
+          <RotateCcw className="mr-2 h-3.5 w-3.5 text-blue-700" /> Clear filters
         </Button>
       </div>
-
-      <Card className="w-full min-w-0 max-w-full overflow-hidden border shadow-sm">
-        <div className="flex min-w-0 flex-col justify-between gap-2 border-b px-4 py-3 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold">Salesperson records</h2>
-            <span className="text-xs text-muted-foreground">({totalCount} total)</span>
-          </div>
-          <div className="text-xs text-muted-foreground">Showing {showingStart}–{showingEnd} of {totalCount}</div>
-        </div>
-
-        <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
-          <Table className="min-w-[1480px] table-fixed">
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-[58px] whitespace-nowrap text-xs">Sr No</TableHead>
-                <TableHead className="w-[170px] whitespace-nowrap text-xs">Branch</TableHead>
-                <TableHead className="w-[190px] whitespace-nowrap text-xs">SP Name</TableHead>
-                <TableHead className="w-[125px] whitespace-nowrap text-xs">Employee No</TableHead>
-                <TableHead className="w-[115px] whitespace-nowrap text-xs">Training ID</TableHead>
-                <TableHead className="w-[135px] whitespace-nowrap text-xs">URN No</TableHead>
-                <TableHead className="w-[125px] whitespace-nowrap text-xs">Valid Upto Date</TableHead>
-                <TableHead className="w-[200px] whitespace-nowrap text-xs">E-mail Id</TableHead>
-                <TableHead className="w-[120px] whitespace-nowrap text-xs">Phone Number</TableHead>
-                <TableHead className="w-[135px] whitespace-nowrap text-xs">Aadhar Number</TableHead>
-                <TableHead className="w-[120px] whitespace-nowrap text-xs">PAN Number</TableHead>
-                <TableHead className="w-[115px] whitespace-nowrap text-xs">PAN Signature</TableHead>
-                <TableHead className="w-[120px] whitespace-nowrap border-l border-border/60 bg-muted/40 text-right text-xs">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={13} className="h-28 text-center text-sm text-muted-foreground">Loading salesperson records…</TableCell></TableRow>
-              ) : salespersons.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={13} className="h-32 text-center">
-                    <div className="flex flex-col items-center gap-1">
-                      <Users className="h-6 w-6 text-muted-foreground/50" />
-                      <p className="text-sm font-medium">No salespersons found</p>
-                      <p className="text-xs text-muted-foreground">Try adjusting the search or filters.</p>
-                      {activeFilterCount > 0 && <Button variant="link" size="sm" onClick={clearFilters}>Clear filters</Button>}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : salespersons.map((sp, index) => (
-                <TableRow key={sp.id} className="align-middle">
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{(page - 1) * pageSize + index + 1}</TableCell>
-                  <TableCell className="max-w-[190px] truncate text-sm" title={sp.current_working_branch || ""}>{sp.current_working_branch || "—"}</TableCell>
-                  <TableCell>
-                    <p className="whitespace-nowrap text-sm font-semibold">{[sp.first_name, sp.middle_name, sp.last_name].filter(Boolean).join(" ")}</p>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{sp.sp_unique_id}</TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">{sp.training_id || "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">{sp.irdai_urn || "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">{formatDate(sp.certificate_expiry_date)}</TableCell>
-                  <TableCell className="max-w-[220px] truncate text-sm" title={sp.email_id || ""}>{sp.email_id || "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">{sp.mobile_number || "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">{sp.aadhaar_number || "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">{sp.pan_number || "—"}</TableCell>
-                  <TableCell>
-                    {sp.has_pan_card ? (
-                      <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => handlePanPreview(sp)} disabled={panPreviewLoading}>
-                        <FileImage className="mr-1 h-3.5 w-3.5" /> View
-                      </Button>
-                    ) : <span className="text-xs text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell className="border-l border-border/60 bg-inherit text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" title="View details" onClick={() => handleView(sp)}><Eye className="h-4 w-4" /></Button>
-                      {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit SP" onClick={() => handleEdit(sp)}><Pencil className="h-4 w-4" /></Button>}
-                      {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" title="Delete SP" onClick={() => { setSpToDelete(sp); setShowDeleteModal(true); }}><Trash2 className="h-4 w-4" /></Button>}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-
-        <div className="flex min-w-0 flex-col justify-between gap-3 border-t px-4 py-3 sm:flex-row sm:items-center">
-          <div className="text-xs text-muted-foreground">{showingStart}–{showingEnd} of {totalCount} records</div>
-          <div className="flex items-center gap-2">
-            <span className="mr-1 text-xs text-muted-foreground">Page {Math.min(page, Math.max(totalPages, 1))} of {Math.max(totalPages, 1)}</span>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1 || loading}>
-              <ChevronLeft className="mr-1 h-4 w-4" /> Previous
-            </Button>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages || loading}>
-              Next <ChevronRight className="ml-1 h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {showCreateModal && <SPCreateModal onClose={() => setShowCreateModal(false)} onSuccess={() => { setShowCreateModal(false); fetchSalesPersons(); }} />}
-      {showBulkUploadModal && <SPBulkUploadModal onClose={() => setShowBulkUploadModal(false)} onSuccess={() => { setShowBulkUploadModal(false); fetchSalesPersons(); }} />}
-      {showDetailModal && selectedSP && <SPDetailModal salesperson={selectedSP} onClose={() => { setShowDetailModal(false); setSelectedSP(null); }} />}
-      {showEditModal && selectedSP && <SPEditModal salesperson={selectedSP} onClose={() => { setShowEditModal(false); setSelectedSP(null); }} onSuccess={() => { setShowEditModal(false); setSelectedSP(null); fetchSalesPersons(); }} />}
-      {showDeleteModal && spToDelete && (
-        <DeleteConfirmModal
-          open={showDeleteModal}
-          onOpenChange={setShowDeleteModal}
-          onConfirm={handleDelete}
-          title="Delete Sales Person"
-          description="Are you sure you want to delete this sales person? This action cannot be undone."
-          itemName={`${spToDelete.sp_unique_id} - ${[spToDelete.first_name, spToDelete.middle_name, spToDelete.last_name].filter(Boolean).join(" ")}`}
-          loading={deleting}
-        />
-      )}
-      <Dialog open={panPreviewOpen} onOpenChange={(open) => { if (!open) closePanPreview(); }}>
-        <DialogContent className="max-w-4xl">
-          <div className="flex flex-col items-center">
-            {panPreviewLoading ? <div className="py-8 text-center text-sm">Loading PAN card…</div> : panPreviewUrl ? <img src={panPreviewUrl} alt="PAN Card" className="max-h-[85vh] max-w-full object-contain" /> : null}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
-  );
+
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Card className="border-blue-200/80 bg-white shadow-sm">
+        <CardContent className="p-4">
+          <p className="text-xs font-medium text-slate-500">Total Salespersons</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">{totalCount}</p>
+          <p className="mt-0.5 text-xs text-blue-700">Records in directory</p>
+        </CardContent>
+      </Card>
+      <Card className="border-blue-200/80 bg-white shadow-sm">
+        <CardContent className="p-4">
+          <p className="text-xs font-medium text-slate-500">Mapped Branches</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">
+            {new Set(salespersons.map((s) => s.current_working_branch).filter(Boolean)).size}
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">In current page</p>
+        </CardContent>
+      </Card>
+      <Card className="border-blue-200/80 bg-white shadow-sm">
+        <CardContent className="p-4">
+          <p className="text-xs font-medium text-slate-500">Valid IRDAI URN</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">
+            {salespersons.filter((s) => Boolean(s.irdai_urn)).length}
+          </p>
+          <p className="mt-0.5 text-xs text-blue-700">URN present</p>
+        </CardContent>
+      </Card>
+      <Card className="border-blue-200/80 bg-white shadow-sm">
+        <CardContent className="p-4">
+          <p className="text-xs font-medium text-slate-500">PAN Uploaded</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">
+            {salespersons.filter((s) => Boolean(s.has_pan_card)).length}
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">Previewable records</p>
+        </CardContent>
+      </Card>
+    </div>
+
+    <Card className="w-full min-w-0 max-w-full border-blue-200/80 bg-white shadow-sm">
+      <CardContent className="min-w-0 space-y-3 p-3 sm:p-4">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <div className="rounded-md bg-blue-50 p-2 text-blue-700">
+              <SlidersHorizontal className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Search &amp; Filters</h2>
+              <p className="text-xs text-slate-500">Refine the SP list using the fields below.</p>
+            </div>
+            {activeFilterCount > 0 && (
+              <Badge className="ml-1 bg-blue-700 text-white hover:bg-blue-700">
+                {activeFilterCount} active
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-6">
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[11px] font-medium text-slate-600">Search SP</span>
+            <span className="relative block">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-2.5 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-blue-700/70"
+              />
+              <Input
+                placeholder="Name, SP ID, URN..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-9 w-full border-blue-200/90 bg-white pl-8 text-xs focus-visible:ring-blue-600"
+              />
+            </span>
+          </label>
+
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[11px] font-medium text-slate-600">Branch</span>
+            <Input
+              value={branchFilter}
+              onChange={(e) => {
+                setBranchFilter(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Exact branch name"
+              className="h-9 border-blue-200/90 bg-white text-xs focus-visible:ring-blue-600"
+            />
+          </label>
+
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[11px] font-medium text-slate-600">SP Status</span>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 w-full rounded-md border border-blue-200/90 bg-white px-2.5 text-xs text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            >
+              <option value="">All statuses</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Exited">Exited</option>
+            </select>
+          </label>
+
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[11px] font-medium text-slate-600">IRDAI URN</span>
+            <Input
+              value={irdaiUrnFilter}
+              onChange={(e) => {
+                setIrdaiUrnFilter(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search URN"
+              className="h-9 border-blue-200/90 bg-white text-xs focus-visible:ring-blue-600"
+            />
+          </label>
+
+          <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-2">
+            <span className="mb-1 block text-[10px] font-semibold text-blue-950">Certificate expiry</span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <Input
+                aria-label="Certificate expiry from"
+                type="date"
+                value={certExpiryFrom}
+                max={certExpiryTo || undefined}
+                onChange={(e) => {
+                  setCertExpiryFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
+              />
+              <Input
+                aria-label="Certificate expiry to"
+                type="date"
+                value={certExpiryTo}
+                min={certExpiryFrom || undefined}
+                onChange={(e) => {
+                  setCertExpiryTo(e.target.value);
+                  setPage(1);
+                }}
+                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-2">
+            <span className="mb-1 block text-[10px] font-semibold text-blue-950">Effective date</span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <Input
+                aria-label="Effective date from"
+                type="date"
+                value={effectiveFrom}
+                max={effectiveTo || undefined}
+                onChange={(e) => {
+                  setEffectiveFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
+              />
+              <Input
+                aria-label="Effective date to"
+                type="date"
+                value={effectiveTo}
+                min={effectiveFrom || undefined}
+                onChange={(e) => {
+                  setEffectiveTo(e.target.value);
+                  setPage(1);
+                }}
+                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
+              />
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
+    <Card className="w-full min-w-0 max-w-full overflow-hidden border-blue-200/80 bg-white shadow-sm">
+      <div className="flex min-w-0 flex-col justify-between gap-2 border-b border-blue-100 bg-blue-50/40 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2">
+          <Users className="h-4 w-4 text-blue-700" />
+          <h2 className="text-sm font-semibold text-slate-900">Salesperson Records</h2>
+          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">{totalCount} total</Badge>
+        </div>
+        <div className="flex items-center gap-3 text-xs text-slate-600">
+          <label className="flex items-center gap-1.5">
+            <span>Rows per page:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="h-7 rounded-md border border-blue-200 bg-white px-2 text-xs text-slate-800"
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </label>
+          <span>
+            Showing {showingStart}–{showingEnd} of {totalCount}
+          </span>
+        </div>
+      </div>
+
+      <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
+        <Table className="w-full table-fixed">
+          <TableHeader>
+            <TableRow className="border-blue-100 bg-blue-50/70 hover:bg-blue-50/70">
+              <TableHead className="w-[48px] px-2 text-xs font-semibold text-blue-950">#</TableHead>
+              <TableHead className="w-[14%] px-2 text-xs font-semibold text-blue-950">Branch</TableHead>
+              <TableHead className="w-[18%] px-2 text-xs font-semibold text-blue-950">SP Name &amp; Emp No</TableHead>
+              <TableHead className="w-[15%] px-2 text-xs font-semibold text-blue-950">Training &amp; URN</TableHead>
+              <TableHead className="w-[11%] px-2 text-xs font-semibold text-blue-950">Valid Upto</TableHead>
+              <TableHead className="w-[17%] px-2 text-xs font-semibold text-blue-950">Contact</TableHead>
+              <TableHead className="w-[16%] px-2 text-xs font-semibold text-blue-950">KYC &amp; PAN</TableHead>
+              <TableHead className="sticky right-0 z-10 w-[96px] whitespace-nowrap border-l border-blue-200/70 bg-blue-50/95 px-2 text-right text-xs font-semibold text-blue-950 backdrop-blur">
+                Actions
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={8} className="h-28 text-center text-sm text-slate-500">
+                  Loading salesperson records…
+                </TableCell>
+              </TableRow>
+            ) : salespersons.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} className="h-32 text-center">
+                  <div className="flex flex-col items-center gap-1">
+                    <Users className="h-6 w-6 text-blue-400" />
+                    <p className="text-sm font-medium text-slate-800">No salespersons found</p>
+                    <p className="text-xs text-slate-500">Try adjusting the search or filters.</p>
+                    {activeFilterCount > 0 && (
+                      <Button variant="link" size="sm" className="text-blue-700" onClick={clearFilters}>
+                        Clear filters
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              salespersons.map((sp, index) => (
+                <TableRow key={sp.id} className="group border-blue-100/70 align-middle hover:bg-blue-50/40">
+                  <TableCell className="whitespace-nowrap px-2 text-xs text-slate-500">
+                    {(page - 1) * pageSize + index + 1}
+                  </TableCell>
+                  <TableCell className="truncate px-2 text-xs text-slate-800" title={sp.current_working_branch || ""}>
+                    {sp.current_working_branch || "—"}
+                  </TableCell>
+                  <TableCell className="min-w-0 px-2">
+                    <p
+                      className="truncate text-xs font-semibold text-slate-900"
+                      title={[sp.first_name, sp.middle_name, sp.last_name].filter(Boolean).join(" ")}
+                    >
+                      {[sp.first_name, sp.middle_name, sp.last_name].filter(Boolean).join(" ")}
+                    </p>
+                    <p className="truncate font-mono text-[11px] text-slate-500">Emp: {sp.sp_unique_id}</p>
+                  </TableCell>
+                  <TableCell className="min-w-0 px-2">
+                    <p className="truncate text-xs text-slate-800" title={sp.training_id || ""}>
+                      Trn: {sp.training_id || "—"}
+                    </p>
+                    <p className="truncate font-mono text-[11px] text-slate-500" title={sp.irdai_urn || ""}>
+                      URN: {sp.irdai_urn || "—"}
+                    </p>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap px-2 text-xs text-slate-800">
+                    {formatDate(sp.certificate_expiry_date)}
+                  </TableCell>
+                  <TableCell className="min-w-0 px-2">
+                    <p className="truncate text-xs text-slate-800" title={sp.email_id || ""}>
+                      {sp.email_id || "—"}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">{sp.mobile_number || "—"}</p>
+                  </TableCell>
+                  <TableCell className="min-w-0 px-2">
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-[11px] text-slate-800">
+                          Aadhaar: {sp.aadhaar_number ? "[Aadhaar Redacted]" : "—"}
+                        </p>
+                        <p className="truncate font-mono text-[11px] text-slate-500" title={sp.pan_number || ""}>
+                          PAN: {sp.pan_number || "—"}
+                        </p>
+                      </div>
+                      {sp.has_pan_card && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 shrink-0 text-blue-700 hover:bg-blue-100/70"
+                          title="Preview PAN Signature"
+                          onClick={() => handlePanPreview(sp)}
+                          disabled={panPreviewLoading}
+                        >
+                          <FileImage className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="sticky right-0 z-10 border-l border-blue-200/70 bg-white px-2 text-right group-hover:bg-blue-50/60">
+                    <div className="flex justify-end gap-0.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-slate-700 hover:bg-blue-100/70 hover:text-blue-800"
+                        title="View details"
+                        onClick={() => handleView(sp)}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-slate-700 hover:bg-blue-100/70 hover:text-blue-800"
+                          title="Edit SP"
+                          onClick={() => handleEdit(sp)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:bg-red-50 hover:text-destructive"
+                          title="Delete SP"
+                          onClick={() => {
+                            setSpToDelete(sp);
+                            setShowDeleteModal(true);
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex min-w-0 flex-col justify-between gap-3 border-t border-blue-100 bg-white px-4 py-3 sm:flex-row sm:items-center">
+        <div className="text-xs text-slate-600">
+          Showing {showingStart}–{showingEnd} of {totalCount} records
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="mr-1 text-xs text-slate-600">
+            Page {Math.min(page, Math.max(totalPages, 1))} of {Math.max(totalPages, 1)}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 border-blue-200 text-blue-900 hover:bg-blue-50"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1 || loading}
+          >
+            <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 border-blue-200 text-blue-900 hover:bg-blue-50"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages || loading}
+          >
+            Next <ChevronRight className="ml-1 h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </Card>
+
+    {showCreateModal && (
+      <SPCreateModal
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={() => {
+          setShowCreateModal(false);
+          fetchSalesPersons();
+        }}
+      />
+    )}
+    {showBulkUploadModal && (
+      <SPBulkUploadModal
+        onClose={() => setShowBulkUploadModal(false)}
+        onSuccess={() => {
+          setShowBulkUploadModal(false);
+          fetchSalesPersons();
+        }}
+      />
+    )}
+    {showDetailModal && selectedSP && (
+      <SPDetailModal
+        salesperson={selectedSP}
+        onClose={() => {
+          setShowDetailModal(false);
+          setSelectedSP(null);
+        }}
+      />
+    )}
+    {showEditModal && selectedSP && (
+      <SPEditModal
+        salesperson={selectedSP}
+        onClose={() => {
+          setShowEditModal(false);
+          setSelectedSP(null);
+        }}
+        onSuccess={() => {
+          setShowEditModal(false);
+          setSelectedSP(null);
+          fetchSalesPersons();
+        }}
+      />
+    )}
+    {showDeleteModal && spToDelete && (
+      <DeleteConfirmModal
+        open={showDeleteModal}
+        onOpenChange={setShowDeleteModal}
+        onConfirm={handleDelete}
+        title="Delete Sales Person"
+        description="Are you sure you want to delete this sales person? This action cannot be undone."
+        itemName={`${spToDelete.sp_unique_id} - ${[spToDelete.first_name, spToDelete.middle_name, spToDelete.last_name].filter(Boolean).join(" ")}`}
+        loading={deleting}
+      />
+    )}
+    <Dialog
+      open={panPreviewOpen}
+      onOpenChange={(open) => {
+        if (!open) closePanPreview();
+      }}
+    >
+      <DialogContent className="max-w-4xl">
+        <div className="flex flex-col items-center">
+          {panPreviewLoading ? (
+            <div className="py-8 text-center text-sm">Loading PAN card…</div>
+          ) : panPreviewUrl ? (
+            <img src={panPreviewUrl} alt="PAN Card" className="max-h-[85vh] max-w-full object-contain" />
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
+  </div>
+);
 }
