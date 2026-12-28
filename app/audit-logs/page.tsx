@@ -209,41 +209,6 @@ export default function AuditLogsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="border-blue-200/80 bg-white shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-slate-500">Total Events</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-900">{totalCount}</p>
-            <p className="mt-0.5 text-xs text-blue-700">All logged activities</p>
-          </CardContent>
-        </Card>
-        <Card className="border-blue-200/80 bg-white shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-slate-500">Page Events</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-900">{auditLogs.length}</p>
-            <p className="mt-0.5 text-xs text-slate-500">Loaded in current view</p>
-          </CardContent>
-        </Card>
-        <Card className="border-blue-200/80 bg-white shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-slate-500">Unique Actors</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-900">
-              {new Set(auditLogs.map((l) => l.actor_email || "System")).size}
-            </p>
-            <p className="mt-0.5 text-xs text-blue-700">Active in current page</p>
-          </CardContent>
-        </Card>
-        <Card className="border-blue-200/80 bg-white shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-slate-500">Active Sources</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-900">
-              {new Set(auditLogs.map((l) => l.source_display).filter(Boolean)).size}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">UI, API &amp; sync feeds</p>
-          </CardContent>
-        </Card>
-      </div>
-
       <Card className="w-full min-w-0 max-w-full border-blue-200/80 bg-white shadow-sm">
         <CardContent className="min-w-0 space-y-3 p-3 sm:p-4">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">

@@ -310,43 +310,6 @@ export default function SalesPersonsPage() {
       </div>
     </div>
 
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Card className="border-blue-200/80 bg-white shadow-sm">
-        <CardContent className="p-4">
-          <p className="text-xs font-medium text-slate-500">Total Salespersons</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{totalCount}</p>
-          <p className="mt-0.5 text-xs text-blue-700">Records in directory</p>
-        </CardContent>
-      </Card>
-      <Card className="border-blue-200/80 bg-white shadow-sm">
-        <CardContent className="p-4">
-          <p className="text-xs font-medium text-slate-500">Mapped Branches</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">
-            {new Set(salespersons.map((s) => s.current_working_branch).filter(Boolean)).size}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">In current page</p>
-        </CardContent>
-      </Card>
-      <Card className="border-blue-200/80 bg-white shadow-sm">
-        <CardContent className="p-4">
-          <p className="text-xs font-medium text-slate-500">Valid IRDAI URN</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">
-            {salespersons.filter((s) => Boolean(s.irdai_urn)).length}
-          </p>
-          <p className="mt-0.5 text-xs text-blue-700">URN present</p>
-        </CardContent>
-      </Card>
-      <Card className="border-blue-200/80 bg-white shadow-sm">
-        <CardContent className="p-4">
-          <p className="text-xs font-medium text-slate-500">PAN Uploaded</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">
-            {salespersons.filter((s) => Boolean(s.has_pan_card)).length}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">Previewable records</p>
-        </CardContent>
-      </Card>
-    </div>
-
     <Card className="w-full min-w-0 max-w-full border-blue-200/80 bg-white shadow-sm">
       <CardContent className="min-w-0 space-y-3 p-3 sm:p-4">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
