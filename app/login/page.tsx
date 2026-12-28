@@ -8,11 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
-import { User, Lock, LogIn, ShieldCheck, Users } from "lucide-react";
-
+import { Mail, Lock, LogIn, ShieldCheck, Users } from "lucide-react";
 
 export default function LoginPage() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -25,7 +24,7 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(username, password);
+      await login(email, password);
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.response?.data?.detail || "Login failed. Please try again.");
@@ -206,24 +205,28 @@ export default function LoginPage() {
 
             <CardContent className="px-7 pb-8">
               <form onSubmit={handleSubmit} className="space-y-4">
+
                 <div className="space-y-1.5">
                   <Label
-                    htmlFor="username"
+                    htmlFor="email"
                     className="flex items-center gap-2 text-sm font-semibold text-[#071d3a]"
                   >
-                    <User className="h-4 w-4 text-[#0052cc]" />
-                    Username
+                    <Mail className="h-4 w-4 text-[#0052cc]" />
+                    Email Address
                   </Label>
+
                   <Input
-                    id="username"
-                    type="text"
-                    placeholder="Enter your username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="username"
                     required
                     className="h-11 rounded-lg border-slate-200/90 bg-[#eef4fc] px-3.5 text-sm text-[#071d3a] placeholder-slate-400 focus-visible:border-[#0052cc] focus-visible:bg-white focus-visible:ring-[#0052cc]/20"
                   />
                 </div>
+
 
                 <div className="space-y-1.5">
                   <Label

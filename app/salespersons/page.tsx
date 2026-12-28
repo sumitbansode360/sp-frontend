@@ -623,7 +623,7 @@ export default function SalesPersonsPage() {
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
-                      {canEdit && (
+                      {/* {canEdit && ( */}
                         <Button
                           variant="ghost"
                           size="icon"
@@ -633,8 +633,8 @@ export default function SalesPersonsPage() {
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                      )}
-                      {canDelete && (
+                      {/* )} */}
+                      {/* {canDelete && ( */}
                         <Button
                           variant="ghost"
                           size="icon"
@@ -647,7 +647,7 @@ export default function SalesPersonsPage() {
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
-                      )}
+                      {/* )} */}
                     </div>
                   </TableCell>
                 </TableRow>

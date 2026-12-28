@@ -2,8 +2,12 @@ import api from '../axios';
 import { User } from '@/types/auth';
 
 export const authApi = {
-  login: async (username: string, password: string) => {
-    const response = await api.post('/api/token/', { username, password });
+  login: async (email: string, password: string) => {
+    const response = await api.post('/api/token/', {
+      email,
+      password,
+    });
+
     return response.data;
   },
 

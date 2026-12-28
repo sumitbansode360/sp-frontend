@@ -3,6 +3,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "lucide-react";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -320,7 +321,7 @@ export default function DashboardPage() {
 
           <CardContent className="space-y-3 p-6 pt-2">
             {/* Branch Master */}
-            <a
+            <Link
               href="/branches"
               className="group flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:border-[#0052cc]/40 hover:bg-[#eef4fc]/60"
             >
@@ -341,10 +342,10 @@ export default function DashboardPage() {
                   Go to Branches &rarr;
                 </span>
               </div>
-            </a>
+            </Link>
 
             {/* Sales Person Master */}
-            <a
+            <Link
               href="/sales-person-master"
               className="group flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:border-[#0052cc]/40 hover:bg-[#eef4fc]/60"
             >
@@ -365,10 +366,10 @@ export default function DashboardPage() {
                   Manage Salespersons &rarr;
                 </span>
               </div>
-            </a>
+            </Link>
 
             {/* View Reports */}
-            <a
+            <Link
               href="/reports"
               className="group flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:border-[#0052cc]/40 hover:bg-[#eef4fc]/60"
             >
@@ -387,7 +388,7 @@ export default function DashboardPage() {
                   Generate performance analytics and audits
                 </p>
               </div>
-            </a>
+            </Link>
           </CardContent>
         </Card>
       </div>

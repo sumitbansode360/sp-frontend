@@ -41,13 +41,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     restoreSession();
   }, []);
 
-  const login = useCallback(async (username: string, password: string) => {
-    const { access, refresh } = await authApi.login(username, password);
+  const login = useCallback(async (email: string, password: string) => {
+    const { access, refresh } = await authApi.login(email, password);
 
     setAccessToken(access);
     localStorage.setItem('refresh_token', refresh);
 
-    // Fetch user details
     const userData = await authApi.getCurrentUser();
     setUser(userData);
   }, []);
