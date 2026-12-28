@@ -34,7 +34,7 @@ export default function LoginPage() {
     }
   };
 
-      return (
+  return (
     <div className="relative min-h-screen w-full overflow-x-hidden flex items-center justify-center p-4 sm:p-6 md:p-10 font-sans">
       {/* Full-screen layered SVG Backdrop (no silhouettes) */}
       <svg
@@ -112,28 +112,6 @@ export default function LoginPage() {
           )}
         </g>
 
-        {/* Distant cityscape skyline layer */}
-        <g fill="url(#cityBack)">
-          <rect x="425" y="555" width="46" height="245" rx="2" />
-          <rect x="484" y="485" width="56" height="315" rx="2" />
-          <rect x="554" y="420" width="66" height="380" rx="2" />
-          <polygon points="587,365 584,420 590,420" />
-          <rect x="634" y="505" width="52" height="295" rx="2" />
-          <rect x="700" y="455" width="62" height="345" rx="2" />
-          <polygon points="731,395 728,455 734,455" />
-        </g>
-
-        {/* Foreground translucent cityscape skyline */}
-        <g fill="url(#cityFront)">
-          <polygon points="452,585 504,568 504,815 452,815" />
-          <polygon points="518,468 574,488 574,815 518,815" />
-          <rect x="541" y="435" width="4" height="36" />
-          <polygon points="592,542 646,522 646,815 592,815" />
-          <polygon points="660,418 724,442 724,815 660,815" />
-          <rect x="689" y="378" width="4" height="44" />
-          <polygon points="738,528 790,546 790,815 738,815" />
-        </g>
-
         {/* Smooth layered royal-blue waves along the bottom edge */}
         <path
           d="M0,712 C260,788 560,842 920,782 C1160,742 1330,768 1440,802 L1440,900 L0,900 Z"
@@ -200,15 +178,12 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-2.5 pt-2">
-            <h1 className="text-4xl font-extrabold tracking-tight text-[#071d3a] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
-              Sales Master
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#071d3a] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
+              Insurance – Specialized Person (SP)
             </h1>
-            <p className="text-lg font-semibold tracking-wide text-[#0f294a] sm:text-xl">
-              Manage <span className="mx-1 text-[#0052cc]">&bull;</span> Validate{" "}
-              <span className="mx-1 text-[#0052cc]">&bull;</span> Track
-            </p>
             <div className="h-1.5 w-16 rounded-full bg-[#0052cc]" />
           </div>
+
         </div>
 
         {/* Right Login Card Column */}
