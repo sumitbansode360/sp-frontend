@@ -34,7 +34,7 @@ export function Navbar() {
   return (
     <header className="flex items-center justify-between px-4 h-16">
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-bold">Sales Person Management</h1>
+        <h1 className="text-xl font-bold">Insurance - Specialized Person(SP)</h1>
       </div>
 
       <div className="flex items-center gap-4">
