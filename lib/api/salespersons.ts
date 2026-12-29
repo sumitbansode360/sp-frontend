@@ -135,41 +135,64 @@ export const salespersonsApi = {
     const formData = new FormData();
     formData.append('file', file);
 
-    // Use responseType blob to handle both JSON and XLSX responses
-    const response = await api.post('/api/salespersons/bulk-upload/', formData, {
-      responseType: 'blob',
-    });
+    try {
+      const response = await api.post('/api/salespersons/bulk-upload/', formData, {
+        responseType: 'blob',
+      });
 
-    // Check content type to determine response type
-    const contentTypeHeader = response.headers['content-type'];
-    const contentType = typeof contentTypeHeader === 'string' ? contentTypeHeader : '';
-
-    if (contentType.includes('application/json')) {
-      // Parse as JSON (success or API error)
-      const text = await response.data.text();
-      const data = JSON.parse(text);
-      return { success: true, data };
-    } else if (contentType.includes('spreadsheetml') || contentType.includes('sheet')) {
-      // XLSX error workbook
-      return {
-        success: false,
-        errorBlob: response.data,
-        errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
-      };
-    } else {
-      // Unexpected content type, try to parse as JSON
-      try {
-        const text = await response.data.text();
-        const data = JSON.parse(text);
-        return { success: true, data };
-      } catch {
-        // If not JSON, return as blob
+      // Check status code first - 422 means validation errors (XLSX)
+      if (response.status === 422) {
         return {
           success: false,
           errorBlob: response.data,
           errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
         };
       }
+
+      // For other status codes, check content type
+      const contentTypeHeader = response.headers['content-type'] || '';
+      const contentType = contentTypeHeader.toLowerCase();
+
+      if (contentType.includes('application/json')) {
+        const text = await response.data.text();
+        const data = JSON.parse(text);
+        return { success: true, data };
+      } else if (contentType.includes('spreadsheetml') || contentType.includes('sheet')) {
+        return {
+          success: false,
+          errorBlob: response.data,
+          errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+        };
+      }
+
+      // Fallback: try to parse as JSON
+      try {
+        const text = await response.data.text();
+        const data = JSON.parse(text);
+        return { success: true, data };
+      } catch {
+        return {
+          success: false,
+          errorBlob: response.data,
+          errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+        };
+      }
+    } catch (error: any) {
+      // Axios throws error for 4xx status codes - handle 422 specifically
+      if (error.response?.status === 422) {
+        const contentTypeHeader = error.response.headers['content-type'] || '';
+        const contentType = contentTypeHeader.toLowerCase();
+
+        if (contentType.includes('spreadsheetml') || contentType.includes('sheet')) {
+          return {
+            success: false,
+            errorBlob: error.response.data,
+            errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+          };
+        }
+      }
+      // Re-throw other errors
+      throw error;
     }
   },
 };
