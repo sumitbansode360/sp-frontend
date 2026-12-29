@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { salespersonsApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,8 +41,17 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [panCardFile, setPanCardFile] = useState<File | null>(null);
   const [panPreviewUrl, setPanPreviewUrl] = useState<string | null>(null);
+  const [eSignFile, setESignFile] = useState<File | null>(null);
+  const [eSignPreviewUrl, setESignPreviewUrl] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (panPreviewUrl) URL.revokeObjectURL(panPreviewUrl);
+      if (eSignPreviewUrl) URL.revokeObjectURL(eSignPreviewUrl);
+    };
+  }, [panPreviewUrl, eSignPreviewUrl]);
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
@@ -142,6 +151,35 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
     }
   };
 
+  const handleESignChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+        setErrors({ ...errors, e_sign: 'Only JPG and PNG files are allowed' });
+        return;
+      }
+      // Validate file size (2MB)
+      if (file.size > 2 * 1024 * 1024) {
+        setErrors({ ...errors, e_sign: 'File size must be 2MB or less' });
+        return;
+      }
+      setESignFile(file);
+      setErrors({ ...errors, e_sign: '' });
+      // Create preview URL
+      const url = URL.createObjectURL(file);
+      setESignPreviewUrl(url);
+    }
+  };
+
+  const handleESignCancel = () => {
+    setESignFile(null);
+    if (eSignPreviewUrl) {
+      URL.revokeObjectURL(eSignPreviewUrl);
+      setESignPreviewUrl(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -171,6 +209,10 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
       if (panCardFile) {
         payload.pan_card = panCardFile;
+      }
+
+      if (eSignFile) {
+        payload.e_sign = eSignFile;
       }
 
       await salespersonsApi.create(payload);
@@ -379,45 +421,88 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="pan_card">PAN Card Image (Optional)</Label>
-              {panPreviewUrl ? (
-                <div className="mt-2 p-4 border rounded-lg bg-gray-50">
-                  <img
-                    src={panPreviewUrl}
-                    alt="PAN Card Preview"
-                    className="max-w-full max-h-96 object-contain mx-auto"
-                  />
-                  <div className="flex justify-between items-center mt-2">
-                    <p className="text-sm text-muted-foreground">
-                      {panCardFile?.name} ({panCardFile ? (panCardFile.size / 1024).toFixed(1) : 0} KB)
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handlePanCardCancel}
-                    >
-                      Cancel
-                    </Button>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="pan_card">PAN Card Image (Optional)</Label>
+                {panPreviewUrl ? (
+                  <div className="mt-2 p-3 border rounded-lg bg-gray-50">
+                    <img
+                      src={panPreviewUrl}
+                      alt="PAN Card Preview"
+                      className="max-w-full max-h-48 object-contain mx-auto"
+                    />
+                    <div className="flex justify-between items-center mt-2">
+                      <p className="text-xs text-muted-foreground">
+                        {panCardFile?.name} ({panCardFile ? (panCardFile.size / 1024).toFixed(1) : 0} KB)
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handlePanCardCancel}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="pan_card"
-                    type="file"
-                    accept="image/jpeg,image/jpg,image/png"
-                    onChange={handlePanCardChange}
-                    className={errors.pan_card ? 'border-red-500' : ''}
-                  />
-                  <Upload className="h-4 w-4 text-gray-400" />
-                </div>
-              )}
-              {errors.pan_card && (
-                <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
-              )}
-              <p className="text-xs text-muted-foreground">Max file size: 2MB. Formats: JPG, PNG</p>
+                ) : (
+                  <div className="mt-2 flex items-center gap-2">
+                    <Input
+                      id="pan_card"
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png"
+                      onChange={handlePanCardChange}
+                      className={errors.pan_card ? 'border-red-500' : ''}
+                    />
+                    <Upload className="h-4 w-4 text-gray-400" />
+                  </div>
+                )}
+                {errors.pan_card && (
+                  <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
+                )}
+                <p className="text-xs text-muted-foreground mt-1">Max file size: 2MB. Formats: JPG, PNG</p>
+              </div>
+
+              <div>
+                <Label htmlFor="e_sign">E-Sign Image (Optional)</Label>
+                {eSignPreviewUrl ? (
+                  <div className="mt-2 p-3 border rounded-lg bg-gray-50">
+                    <img
+                      src={eSignPreviewUrl}
+                      alt="E-Sign Preview"
+                      className="max-w-full max-h-48 object-contain mx-auto"
+                    />
+                    <div className="flex justify-between items-center mt-2">
+                      <p className="text-xs text-muted-foreground">
+                        {eSignFile?.name} ({eSignFile ? (eSignFile.size / 1024).toFixed(1) : 0} KB)
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleESignCancel}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex items-center gap-2">
+                    <Input
+                      id="e_sign"
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png"
+                      onChange={handleESignChange}
+                      className={errors.e_sign ? 'border-red-500' : ''}
+                    />
+                    <Upload className="h-4 w-4 text-gray-400" />
+                  </div>
+                )}
+                {errors.e_sign && (
+                  <p className="text-sm text-red-500 mt-1">{errors.e_sign}</p>
+                )}
+                <p className="text-xs text-muted-foreground mt-1">Max file size: 2MB. Formats: JPG, PNG</p>
+              </div>
             </div>
 
           </div>

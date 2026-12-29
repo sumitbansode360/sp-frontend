@@ -30,6 +30,7 @@ export interface SalesPerson {
   pan_number: string; // Masked in responses
   aadhaar_number: string; // Masked in responses
   has_pan_card: boolean;
+  has_e_sign: boolean;
   branches?: string[]; // For list view - active branch names only
   branch_mappings?: BranchMapping[]; // For detail view - full history
   training_id?: string;
@@ -54,6 +55,7 @@ export interface SalesPersonCreateRequest {
   aadhaar_number: string;
   branches: string[];
   pan_card?: File;
+  e_sign?: File;
   current_working_branch?: string;
 }
 
@@ -71,6 +73,7 @@ export interface SalesPersonUpdateRequest {
   aadhaar_number?: string;
   branches?: string[];
   pan_card?: File;
+  e_sign?: File;
   training_id?: string;
   current_working_branch?: string;
 }

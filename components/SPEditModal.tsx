@@ -141,6 +141,10 @@ export default function SPEditModal({
   const [newPanPreviewUrl, setNewPanPreviewUrl] = useState<string | null>(null);
   const [currentPanUrl, setCurrentPanUrl] = useState<string | null>(null);
   const [panLoading, setPanLoading] = useState(false);
+  const [eSignFile, setESignFile] = useState<File | null>(null);
+  const [newESignPreviewUrl, setNewESignPreviewUrl] = useState<string | null>(null);
+  const [currentESignUrl, setCurrentESignUrl] = useState<string | null>(null);
+  const [eSignLoading, setESignLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [showWarning, setShowWarning] = useState(false);
@@ -181,10 +185,38 @@ export default function SPEditModal({
   }, [salesperson.id, salesperson.has_pan_card]);
 
   useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    const loadCurrentESign = async () => {
+      if (!salesperson.has_e_sign) return;
+      setESignLoading(true);
+      try {
+        const blob = await salespersonsApi.downloadESign(salesperson.id);
+        if (!cancelled) {
+          objectUrl = URL.createObjectURL(blob);
+          setCurrentESignUrl(objectUrl);
+        }
+      } catch (error) {
+        console.error("Unable to load current e-sign preview:", error);
+      } finally {
+        if (!cancelled) setESignLoading(false);
+      }
+    };
+
+    loadCurrentESign();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [salesperson.id, salesperson.has_e_sign]);
+
+  useEffect(() => {
     return () => {
       if (newPanPreviewUrl) URL.revokeObjectURL(newPanPreviewUrl);
+      if (newESignPreviewUrl) URL.revokeObjectURL(newESignPreviewUrl);
     };
-  }, [newPanPreviewUrl]);
+  }, [newPanPreviewUrl, newESignPreviewUrl]);
 
   useEffect(() => {
     const changingAwayFromActive =
@@ -258,6 +290,14 @@ export default function SPEditModal({
       }
     }
 
+    if (eSignFile) {
+      if (!["image/jpeg", "image/png"].includes(eSignFile.type)) {
+        next.e_sign = "Only JPG and PNG images are allowed.";
+      } else if (eSignFile.size > 2 * 1024 * 1024) {
+        next.e_sign = "E-sign image must be 2 MB or smaller.";
+      }
+    }
+
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -276,6 +316,22 @@ export default function SPEditModal({
     if (newPanPreviewUrl) URL.revokeObjectURL(newPanPreviewUrl);
     setNewPanPreviewUrl(null);
     setPanCardFile(null);
+  };
+
+  const handleESignChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (newESignPreviewUrl) URL.revokeObjectURL(newESignPreviewUrl);
+    setESignFile(file);
+    setNewESignPreviewUrl(URL.createObjectURL(file));
+    setErrors((current) => ({ ...current, e_sign: "" }));
+  };
+
+  const clearNewESign = () => {
+    if (newESignPreviewUrl) URL.revokeObjectURL(newESignPreviewUrl);
+    setNewESignPreviewUrl(null);
+    setESignFile(null);
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -316,6 +372,7 @@ export default function SPEditModal({
 
       await salespersonsApi.update(salesperson.id, payload);
       if (panCardFile) await salespersonsApi.uploadPanCard(salesperson.id, panCardFile);
+      if (eSignFile) await salespersonsApi.uploadESign(salesperson.id, eSignFile);
 
       toast.success("Sales Person details updated successfully.");
       onSuccess();
@@ -430,48 +487,94 @@ export default function SPEditModal({
               <Field id="aadhaar_number" label="Aadhaar number" error={errors.aadhaar_number} hint="Enter the complete 12-digit number only if it needs to be changed.">
                 <Input id="aadhaar_number" value={formData.aadhaar_number} onFocus={() => { if (formData.aadhaar_number.startsWith("X")) updateField("aadhaar_number", ""); }} onChange={(e) => updateField("aadhaar_number", e.target.value.replace(/\D/g, "").slice(0, 12))} maxLength={12} className="h-9 font-mono tracking-wide" />
               </Field>
-              <div className="sm:col-span-2">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-medium">PAN card document</p>
-                    <p className="text-[11px] text-muted-foreground">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
+              <div className="sm:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-medium">PAN card document</p>
+                      <p className="text-[11px] text-muted-foreground">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
+                    </div>
+                    {salesperson.has_pan_card && !panCardFile && <Badge variant="secondary">Already uploaded</Badge>}
                   </div>
-                  {salesperson.has_pan_card && !panCardFile && <Badge variant="secondary">Already uploaded</Badge>}
-                </div>
-                {newPanPreviewUrl ? (
-                  <div className="rounded-lg border bg-muted/20 p-3">
-                    <div className="flex items-center justify-between gap-3 pb-2">
-                      <div className="flex min-w-0 items-center gap-2 text-xs">
-                        <FileImage className="h-4 w-4 shrink-0 text-primary" />
-                        <span className="truncate font-medium">{panCardFile?.name}</span>
-                        <span className="shrink-0 text-muted-foreground">{panCardFile ? `${(panCardFile.size / 1024).toFixed(0)} KB` : ""}</span>
+                  {newPanPreviewUrl ? (
+                    <div className="rounded-lg border bg-muted/20 p-3">
+                      <div className="flex items-center justify-between gap-3 pb-2">
+                        <div className="flex min-w-0 items-center gap-2 text-xs">
+                          <FileImage className="h-4 w-4 shrink-0 text-primary" />
+                          <span className="truncate font-medium">{panCardFile?.name}</span>
+                          <span className="shrink-0 text-muted-foreground">{panCardFile ? `${(panCardFile.size / 1024).toFixed(0)} KB` : ""}</span>
+                        </div>
+                        <Button type="button" variant="ghost" size="sm" onClick={clearNewPanCard}><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
                       </div>
-                      <Button type="button" variant="ghost" size="sm" onClick={clearNewPanCard}><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
+                      <img src={newPanPreviewUrl} alt="New PAN card preview" className="mx-auto max-h-48 max-w-full rounded border bg-white object-contain" />
                     </div>
-                    <img src={newPanPreviewUrl} alt="New PAN card preview" className="mx-auto max-h-48 max-w-full rounded border bg-white object-contain" />
-                  </div>
-                ) : (
-                  <div className="grid gap-3 rounded-lg border border-dashed p-3 sm:grid-cols-2">
-                    <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-muted/30 p-2">
-                      {panLoading ? (
-                        <span className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
-                      ) : currentPanUrl ? (
-                        <img src={currentPanUrl} alt="Current PAN card" className="max-h-28 max-w-full object-contain" />
-                      ) : salesperson.has_pan_card ? (
-                        <span className="text-xs text-muted-foreground">Current PAN card uploaded</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">No PAN card uploaded</span>
-                      )}
+                  ) : (
+                    <div className="rounded-lg border border-dashed p-3">
+                      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-muted/30 p-2 mb-3">
+                        {panLoading ? (
+                          <span className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
+                        ) : currentPanUrl ? (
+                          <img src={currentPanUrl} alt="Current PAN card" className="max-h-28 max-w-full object-contain" />
+                        ) : salesperson.has_pan_card ? (
+                          <span className="text-xs text-muted-foreground">Current PAN card uploaded</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">No PAN card uploaded</span>
+                        )}
+                      </div>
+                      <label htmlFor="pan_card" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border bg-background px-3 py-3 text-center transition hover:bg-muted/40">
+                        <Upload className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-xs font-medium">Choose replacement image</span>
+                        <span className="text-[11px] text-muted-foreground">JPG or PNG · Max 2 MB</span>
+                        <Input id="pan_card" type="file" accept="image/jpeg,image/png" onChange={handlePanCardChange} className="hidden" />
+                      </label>
                     </div>
-                    <label htmlFor="pan_card" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border bg-background px-3 py-4 text-center transition hover:bg-muted/40">
-                      <Upload className="h-5 w-5 text-muted-foreground" />
-                      <span className="text-xs font-medium">Choose replacement image</span>
-                      <span className="text-[11px] text-muted-foreground">JPG or PNG · Max 2 MB</span>
-                      <Input id="pan_card" type="file" accept="image/jpeg,image/png" onChange={handlePanCardChange} className="hidden" />
-                    </label>
+                  )}
+                  {errors.pan_card && <p className="mt-1 text-xs text-destructive">{errors.pan_card}</p>}
+                </div>
+
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-medium">E-sign document</p>
+                      <p className="text-[11px] text-muted-foreground">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
+                    </div>
+                    {salesperson.has_e_sign && !eSignFile && <Badge variant="secondary">Already uploaded</Badge>}
                   </div>
-                )}
-                {errors.pan_card && <p className="mt-1 text-xs text-destructive">{errors.pan_card}</p>}
+                  {newESignPreviewUrl ? (
+                    <div className="rounded-lg border bg-muted/20 p-3">
+                      <div className="flex items-center justify-between gap-3 pb-2">
+                        <div className="flex min-w-0 items-center gap-2 text-xs">
+                          <FileImage className="h-4 w-4 shrink-0 text-primary" />
+                          <span className="truncate font-medium">{eSignFile?.name}</span>
+                          <span className="shrink-0 text-muted-foreground">{eSignFile ? `${(eSignFile.size / 1024).toFixed(0)} KB` : ""}</span>
+                        </div>
+                        <Button type="button" variant="ghost" size="sm" onClick={clearNewESign}><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
+                      </div>
+                      <img src={newESignPreviewUrl} alt="New e-sign preview" className="mx-auto max-h-48 max-w-full rounded border bg-white object-contain" />
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-dashed p-3">
+                      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-muted/30 p-2 mb-3">
+                        {eSignLoading ? (
+                          <span className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
+                        ) : currentESignUrl ? (
+                          <img src={currentESignUrl} alt="Current e-sign" className="max-h-28 max-w-full object-contain" />
+                        ) : salesperson.has_e_sign ? (
+                          <span className="text-xs text-muted-foreground">Current e-sign uploaded</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">No e-sign uploaded</span>
+                        )}
+                      </div>
+                      <label htmlFor="e_sign" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border bg-background px-3 py-3 text-center transition hover:bg-muted/40">
+                        <Upload className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-xs font-medium">Choose replacement image</span>
+                        <span className="text-[11px] text-muted-foreground">JPG or PNG · Max 2 MB</span>
+                        <Input id="e_sign" type="file" accept="image/jpeg,image/png" onChange={handleESignChange} className="hidden" />
+                      </label>
+                    </div>
+                  )}
+                  {errors.e_sign && <p className="mt-1 text-xs text-destructive">{errors.e_sign}</p>}
+                </div>
               </div>
             </Section>
 

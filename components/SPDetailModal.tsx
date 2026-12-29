@@ -43,7 +43,11 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
   const [panUrl, setPanUrl] = useState<string | null>(null);
   const [panLoading, setPanLoading] = useState(false);
   const [downloadingPan, setDownloadingPan] = useState(false);
+  const [eSignUrl, setESignUrl] = useState<string | null>(null);
+  const [eSignLoading, setESignLoading] = useState(false);
+  const [downloadingESign, setDownloadingESign] = useState(false);
   const canViewPanCard = hasPermission("view_pan_card");
+  const canViewESign = hasPermission("view_pan_card"); // Use same permission as PAN card
 
   useEffect(() => {
     let objectUrl: string | null = null;
@@ -72,6 +76,33 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
     };
   }, [salesperson.id, salesperson.has_pan_card, canViewPanCard]);
 
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+
+    const loadESign = async () => {
+      if (!salesperson.has_e_sign || !canViewESign) return;
+      setESignLoading(true);
+      try {
+        const blob = await salespersonsApi.downloadESign(salesperson.id);
+        if (!cancelled) {
+          objectUrl = URL.createObjectURL(blob);
+          setESignUrl(objectUrl);
+        }
+      } catch (error) {
+        console.error("Error loading e-sign preview:", error);
+      } finally {
+        if (!cancelled) setESignLoading(false);
+      }
+    };
+
+    loadESign();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [salesperson.id, salesperson.has_e_sign, canViewESign]);
+
   const handleDownloadPanCard = async () => {
     if (!canViewPanCard) {
       toast.error("You do not have permission to view PAN cards");
@@ -94,6 +125,31 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
       toast.error("Failed to download PAN card");
     } finally {
       setDownloadingPan(false);
+    }
+  };
+
+  const handleDownloadESign = async () => {
+    if (!canViewESign) {
+      toast.error("You do not have permission to view e-signs");
+      return;
+    }
+    setDownloadingESign(true);
+    try {
+      const blob = await salespersonsApi.downloadESign(salesperson.id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `e_sign_${salesperson.sp_unique_id}.jpg`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      toast.success("E-sign downloaded successfully");
+    } catch (error) {
+      console.error("Error downloading e-sign:", error);
+      toast.error("Failed to download e-sign");
+    } finally {
+      setDownloadingESign(false);
     }
   };
 
@@ -146,32 +202,61 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
             <DetailItem label="PAN Number" value={salesperson.pan_number} />
             <DetailItem label="Aadhaar Number" value={salesperson.aadhaar_number} />
           </div>
-          <div className="rounded-lg border bg-muted/20 p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold">PAN Card</p>
-                <p className="text-xs text-muted-foreground">
-                  {!salesperson.has_pan_card ? "No PAN card uploaded" : canViewPanCard ? "Uploaded document preview" : "You do not have permission to view this document"}
-                </p>
-              </div>
-              {salesperson.has_pan_card && canViewPanCard && (
-                <Button variant="outline" size="sm" onClick={handleDownloadPanCard} disabled={downloadingPan}>
-                  {downloadingPan ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                  Download
-                </Button>
-              )}
-            </div>
-            {salesperson.has_pan_card && canViewPanCard && (
-              <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border bg-background p-2">
-                {panLoading ? (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading PAN card...</div>
-                ) : panUrl ? (
-                  <img src={panUrl} alt={`PAN card for ${salesperson.sp_unique_id}`} className="max-h-64 max-w-full rounded object-contain" />
-                ) : (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="rounded-lg border bg-muted/20 p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold">PAN Card</p>
+                  <p className="text-xs text-muted-foreground">
+                    {!salesperson.has_pan_card ? "No PAN card uploaded" : canViewPanCard ? "Uploaded document preview" : "You do not have permission to view this document"}
+                  </p>
+                </div>
+                {salesperson.has_pan_card && canViewPanCard && (
+                  <Button variant="outline" size="sm" onClick={handleDownloadPanCard} disabled={downloadingPan}>
+                    {downloadingPan ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                    Download
+                  </Button>
                 )}
               </div>
-            )}
+              {salesperson.has_pan_card && canViewPanCard && (
+                <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border bg-background p-2">
+                  {panLoading ? (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading PAN card...</div>
+                  ) : panUrl ? (
+                    <img src={panUrl} alt={`PAN card for ${salesperson.sp_unique_id}`} className="max-h-64 max-w-full rounded object-contain" />
+                  ) : (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="rounded-lg border bg-muted/20 p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold">E-Sign</p>
+                  <p className="text-xs text-muted-foreground">
+                    {!salesperson.has_e_sign ? "No e-sign uploaded" : canViewESign ? "Uploaded document preview" : "You do not have permission to view this document"}
+                  </p>
+                </div>
+                {salesperson.has_e_sign && canViewESign && (
+                  <Button variant="outline" size="sm" onClick={handleDownloadESign} disabled={downloadingESign}>
+                    {downloadingESign ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                    Download
+                  </Button>
+                )}
+              </div>
+              {salesperson.has_e_sign && canViewESign && (
+                <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border bg-background p-2">
+                  {eSignLoading ? (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading e-sign...</div>
+                  ) : eSignUrl ? (
+                    <img src={eSignUrl} alt={`E-sign for ${salesperson.sp_unique_id}`} className="max-h-64 max-w-full rounded object-contain" />
+                  ) : (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </section>
 

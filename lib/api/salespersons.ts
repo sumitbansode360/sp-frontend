@@ -35,12 +35,14 @@ export const salespersonsApi = {
   },
 
   create: async (data: SalesPersonCreateRequest): Promise<SalesPerson> => {
-    // If pan_card is a File, use FormData for multipart upload
-    if (data.pan_card instanceof File) {
+    // If pan_card or e_sign is a File, use FormData for multipart upload
+    if (data.pan_card instanceof File || data.e_sign instanceof File) {
       const formData = new FormData();
       Object.keys(data).forEach((key) => {
         if (key === 'pan_card' && data.pan_card instanceof File) {
           formData.append('pan_card', data.pan_card);
+        } else if (key === 'e_sign' && data.e_sign instanceof File) {
+          formData.append('e_sign', data.e_sign);
         } else if (key === 'branches' && Array.isArray(data.branches)) {
           data.branches.forEach((branch) => formData.append('branches', branch));
         } else if (data[key as keyof SalesPersonCreateRequest] !== undefined) {
@@ -56,12 +58,14 @@ export const salespersonsApi = {
   },
 
   update: async (id: string, data: SalesPersonUpdateRequest): Promise<SalesPerson> => {
-    // If pan_card is a File, use FormData for multipart upload
-    if (data.pan_card instanceof File) {
+    // If pan_card or e_sign is a File, use FormData for multipart upload
+    if (data.pan_card instanceof File || data.e_sign instanceof File) {
       const formData = new FormData();
       Object.keys(data).forEach((key) => {
         if (key === 'pan_card' && data.pan_card instanceof File) {
           formData.append('pan_card', data.pan_card);
+        } else if (key === 'e_sign' && data.e_sign instanceof File) {
+          formData.append('e_sign', data.e_sign);
         } else if (key === 'branches' && Array.isArray(data.branches)) {
           data.branches.forEach((branch) => formData.append('branches', branch));
         } else if (data[key as keyof SalesPersonUpdateRequest] !== undefined) {
@@ -107,6 +111,20 @@ export const salespersonsApi = {
 
   downloadPanCard: async (id: string): Promise<Blob> => {
     const response = await api.get(`/api/salespersons/${id}/pan-card/`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  uploadESign: async (id: string, file: File): Promise<void> => {
+    const formData = new FormData();
+    formData.append('e_sign', file);
+    // Don't set Content-Type header - let browser set it with boundary
+    await api.put(`/api/salespersons/${id}/e-sign/`, formData);
+  },
+
+  downloadESign: async (id: string): Promise<Blob> => {
+    const response = await api.get(`/api/salespersons/${id}/e-sign/`, {
       responseType: 'blob',
     });
     return response.data;
