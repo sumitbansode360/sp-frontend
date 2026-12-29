@@ -195,242 +195,280 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
     }
   };
 
-  return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Create Sales Person</DialogTitle>
-          <DialogDescription>
-            Add a new sales person to the system with branch mappings.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-3 py-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="sp_unique_id">SP Unique ID *</Label>
-                <Input
-                  id="sp_unique_id"
-                  value={formData.sp_unique_id}
-                  onChange={(e) => setFormData({ ...formData, sp_unique_id: e.target.value })}
-                  className={errors.sp_unique_id ? 'border-red-500' : ''}
-                />
-                {errors.sp_unique_id && (
-                  <p className="text-sm text-red-500 mt-1">{errors.sp_unique_id}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="first_name">First Name *</Label>
-                <Input
-                  id="first_name"
-                  value={formData.first_name}
-                  onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                  className={errors.first_name ? 'border-red-500' : ''}
-                />
-                {errors.first_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.first_name}</p>
-                )}
-              </div>
-            </div>
+  
+return (
+  <Dialog open onOpenChange={onClose}>
+    <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Create Sales Person</DialogTitle>
+        <DialogDescription>
+          Add a new sales person to the system with branch mappings.
+        </DialogDescription>
+      </DialogHeader>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="middle_name">Middle Name (Optional)</Label>
-                <Input
-                  id="middle_name"
-                  value={formData.middle_name}
-                  onChange={(e) => setFormData({ ...formData, middle_name: e.target.value })}
-                  className={errors.middle_name ? 'border-red-500' : ''}
-                />
-                {errors.middle_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.middle_name}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="last_name">Last Name *</Label>
-                <Input
-                  id="last_name"
-                  value={formData.last_name}
-                  onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                  className={errors.last_name ? 'border-red-500' : ''}
-                />
-                {errors.last_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.last_name}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="irdai_urn">IRDAI URN *</Label>
-                <Input
-                  id="irdai_urn"
-                  value={formData.irdai_urn}
-                  onChange={(e) => setFormData({ ...formData, irdai_urn: e.target.value.toUpperCase() })}
-                  className={errors.irdai_urn ? 'border-red-500' : ''}
-                />
-                {errors.irdai_urn && (
-                  <p className="text-sm text-red-500 mt-1">{errors.irdai_urn}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="mobile_number">Mobile Number *</Label>
-                <Input
-                  id="mobile_number"
-                  value={formData.mobile_number}
-                  onChange={(e) => setFormData({ ...formData, mobile_number: e.target.value })}
-                  className={errors.mobile_number ? 'border-red-500' : ''}
-                />
-                {errors.mobile_number && (
-                  <p className="text-sm text-red-500 mt-1">{errors.mobile_number}</p>
-                )}
-              </div>
-            </div>
-
+      <form onSubmit={handleSubmit}>
+        <div className="grid gap-3 py-2">
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="email_id">Email ID *</Label>
+              <Label htmlFor="sp_unique_id">SP Unique ID *</Label>
               <Input
-                id="email_id"
-                type="email"
-                value={formData.email_id}
-                onChange={(e) => setFormData({ ...formData, email_id: e.target.value })}
-                className={errors.email_id ? 'border-red-500' : ''}
+                id="sp_unique_id"
+                value={formData.sp_unique_id}
+                onChange={(e) => setFormData({ ...formData, sp_unique_id: e.target.value })}
+                className={errors.sp_unique_id ? 'border-red-500' : ''}
               />
-              {errors.email_id && (
-                <p className="text-sm text-red-500 mt-1">{errors.email_id}</p>
+              {errors.sp_unique_id && (
+                <p className="text-sm text-red-500 mt-1">{errors.sp_unique_id}</p>
               )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Working Branch *</Label>
-                <WorkingBranchSelect
-                  value={formData.current_working_branch}
-                  onChange={(branchName) => {
-                    setFormData({ ...formData, current_working_branch: branchName });
-                    setErrors((prev) => ({ ...prev, current_working_branch: '' }));
-                  }}
-                  error={errors.current_working_branch}
-                />
-              </div>
-              <div>
-                <Label>Branch Mapping *</Label>
-                <BranchSelect
-                  selectedBranches={selectedBranches}
-                  onBranchesChange={setSelectedBranches}
-                />
-                {errors.branches && <p className="text-sm text-red-500 mt-1">{errors.branches}</p>}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="effective_date">Effective Date *</Label>
-                <Input
-                  id="effective_date"
-                  type="date"
-                  value={formData.effective_date}
-                  onChange={(e) => setFormData({ ...formData, effective_date: e.target.value })}
-                  className={errors.effective_date ? 'border-red-500' : ''}
-                />
-                {errors.effective_date && (
-                  <p className="text-sm text-red-500 mt-1">{errors.effective_date}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="certificate_expiry_date">Certificate Expiry Date *</Label>
-                <Input
-                  id="certificate_expiry_date"
-                  type="date"
-                  value={formData.certificate_expiry_date}
-                  onChange={(e) => setFormData({ ...formData, certificate_expiry_date: e.target.value })}
-                  className={errors.certificate_expiry_date ? 'border-red-500' : ''}
-                />
-                {errors.certificate_expiry_date && (
-                  <p className="text-sm text-red-500 mt-1">{errors.certificate_expiry_date}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="pan_number">PAN Number *</Label>
-                <Input
-                  id="pan_number"
-                  value={formData.pan_number}
-                  onChange={(e) => setFormData({ ...formData, pan_number: e.target.value.toUpperCase() })}
-                  className={errors.pan_number ? 'border-red-500' : ''}
-                />
-                {errors.pan_number && (
-                  <p className="text-sm text-red-500 mt-1">{errors.pan_number}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="aadhaar_number">Aadhaar Number *</Label>
-                <Input
-                  id="aadhaar_number"
-                  value={formData.aadhaar_number}
-                  onChange={(e) => setFormData({ ...formData, aadhaar_number: e.target.value })}
-                  className={errors.aadhaar_number ? 'border-red-500' : ''}
-                />
-                {errors.aadhaar_number && (
-                  <p className="text-sm text-red-500 mt-1">{errors.aadhaar_number}</p>
-                )}
-              </div>
             </div>
 
             <div>
-              <Label htmlFor="pan_card">PAN Card Image (Optional)</Label>
-              {panPreviewUrl ? (
-                <div className="mt-2 p-4 border rounded-lg bg-gray-50">
-                  <img
-                    src={panPreviewUrl}
-                    alt="PAN Card Preview"
-                    className="max-w-full max-h-96 object-contain mx-auto"
-                  />
-                  <div className="flex justify-between items-center mt-2">
-                    <p className="text-sm text-muted-foreground">
-                      {panCardFile?.name} ({panCardFile ? (panCardFile.size / 1024).toFixed(1) : 0} KB)
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handlePanCardCancel}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="pan_card"
-                    type="file"
-                    accept="image/jpeg,image/jpg,image/png"
-                    onChange={handlePanCardChange}
-                    className={errors.pan_card ? 'border-red-500' : ''}
-                  />
-                  <Upload className="h-4 w-4 text-gray-400" />
-                </div>
+              <Label htmlFor="first_name">First Name *</Label>
+              <Input
+                id="first_name"
+                value={formData.first_name}
+                onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                className={errors.first_name ? 'border-red-500' : ''}
+              />
+              {errors.first_name && (
+                <p className="text-sm text-red-500 mt-1">{errors.first_name}</p>
               )}
-              {errors.pan_card && (
-                <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="middle_name">Middle Name (Optional)</Label>
+              <Input
+                id="middle_name"
+                value={formData.middle_name}
+                onChange={(e) => setFormData({ ...formData, middle_name: e.target.value })}
+                className={errors.middle_name ? 'border-red-500' : ''}
+              />
+              {errors.middle_name && (
+                <p className="text-sm text-red-500 mt-1">{errors.middle_name}</p>
               )}
-              <p className="text-xs text-muted-foreground">Max file size: 2MB. Formats: JPG, PNG</p>
             </div>
 
+            <div>
+              <Label htmlFor="last_name">Last Name *</Label>
+              <Input
+                id="last_name"
+                value={formData.last_name}
+                onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                className={errors.last_name ? 'border-red-500' : ''}
+              />
+              {errors.last_name && (
+                <p className="text-sm text-red-500 mt-1">{errors.last_name}</p>
+              )}
+            </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="irdai_urn">IRDAI URN *</Label>
+              <Input
+                id="irdai_urn"
+                value={formData.irdai_urn}
+                onChange={(e) => setFormData({ ...formData, irdai_urn: e.target.value.toUpperCase() })}
+                className={errors.irdai_urn ? 'border-red-500' : ''}
+              />
+              {errors.irdai_urn && (
+                <p className="text-sm text-red-500 mt-1">{errors.irdai_urn}</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="mobile_number">Mobile Number *</Label>
+              <Input
+                id="mobile_number"
+                value={formData.mobile_number}
+                onChange={(e) => setFormData({ ...formData, mobile_number: e.target.value })}
+                className={errors.mobile_number ? 'border-red-500' : ''}
+              />
+              {errors.mobile_number && (
+                <p className="text-sm text-red-500 mt-1">{errors.mobile_number}</p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="email_id">Email ID *</Label>
+            <Input
+              id="email_id"
+              type="email"
+              value={formData.email_id}
+              onChange={(e) => setFormData({ ...formData, email_id: e.target.value })}
+              className={errors.email_id ? 'border-red-500' : ''}
+            />
+            {errors.email_id && (
+              <p className="text-sm text-red-500 mt-1">{errors.email_id}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Working Branch *</Label>
+              <WorkingBranchSelect
+                value={formData.current_working_branch}
+                onChange={(branchName) => {
+                  setFormData({ ...formData, current_working_branch: branchName });
+                  setErrors((prev) => ({ ...prev, current_working_branch: '' }));
+                }}
+                error={errors.current_working_branch}
+              />
+            </div>
+
+            <div>
+              <Label>Branch Mapping *</Label>
+              <BranchSelect
+                selectedBranches={selectedBranches}
+                onBranchesChange={setSelectedBranches}
+              />
+              {errors.branches && (
+                <p className="text-sm text-red-500 mt-1">{errors.branches}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="effective_date">Effective Date *</Label>
+              <Input
+                id="effective_date"
+                type="date"
+                value={formData.effective_date}
+                onChange={(e) => setFormData({ ...formData, effective_date: e.target.value })}
+                className={errors.effective_date ? 'border-red-500' : ''}
+              />
+              {errors.effective_date && (
+                <p className="text-sm text-red-500 mt-1">{errors.effective_date}</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="certificate_expiry_date">Certificate Expiry Date *</Label>
+              <Input
+                id="certificate_expiry_date"
+                type="date"
+                value={formData.certificate_expiry_date}
+                onChange={(e) => setFormData({ ...formData, certificate_expiry_date: e.target.value })}
+                className={errors.certificate_expiry_date ? 'border-red-500' : ''}
+              />
+              {errors.certificate_expiry_date && (
+                <p className="text-sm text-red-500 mt-1">{errors.certificate_expiry_date}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="pan_number">PAN Number *</Label>
+              <Input
+                id="pan_number"
+                value={formData.pan_number}
+                onChange={(e) => setFormData({ ...formData, pan_number: e.target.value.toUpperCase() })}
+                className={errors.pan_number ? 'border-red-500' : ''}
+              />
+              {errors.pan_number && (
+                <p className="text-sm text-red-500 mt-1">{errors.pan_number}</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="aadhaar_number">Aadhaar Number *</Label>
+              <Input
+                id="aadhaar_number"
+                value={formData.aadhaar_number}
+                onChange={(e) => setFormData({ ...formData, aadhaar_number: e.target.value })}
+                className={errors.aadhaar_number ? 'border-red-500' : ''}
+              />
+              {errors.aadhaar_number && (
+                <p className="text-sm text-red-500 mt-1">{errors.aadhaar_number}</p>
+              )}
+            </div>
+          </div>
+
+          {/* eSign  - UI Only */}
+          <div>
+            <Label htmlFor="esign">eSign </Label>
+
+            <div className="mt-1 flex items-center gap-2">
+              <Input
+                id="esign"
+                type="file"
+                accept="image/jpeg,image/jpg,image/png"
+                className="h-11 w-full rounded-lg border-slate-200 bg-white text-sm shadow-sm"
+              />
+              <Upload className="h-4 w-4 shrink-0 text-gray-400" />
+            </div>
+
+            <p className="mt-1 text-xs text-muted-foreground">
+              Max file size: 2MB. Formats: JPG, PNG
+            </p>
+          </div>
+
+          {/* Existing PAN Card Image Upload - Unchanged */}
+          <div>
+            <Label htmlFor="pan_card">PAN Card Image</Label>
+
+            {panPreviewUrl ? (
+              <div className="mt-2 p-4 border rounded-lg bg-gray-50">
+                <img
+                  src={panPreviewUrl}
+                  alt="PAN Card Preview"
+                  className="max-w-full max-h-96 object-contain mx-auto"
+                />
+
+                <div className="flex justify-between items-center mt-2">
+                  <p className="text-sm text-muted-foreground">
+                    {panCardFile?.name} ({panCardFile ? (panCardFile.size / 1024).toFixed(1) : 0} KB)
+                  </p>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handlePanCardCancel}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Input
+                  id="pan_card"
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png"
+                  onChange={handlePanCardChange}
+                  className={errors.pan_card ? 'border-red-500' : ''}
+                />
+                <Upload className="h-4 w-4 text-gray-400" />
+              </div>
+            )}
+
+            {errors.pan_card && (
+              <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              Max file size: 2MB. Formats: JPG, PNG
+            </p>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Creating...' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
+);
 }

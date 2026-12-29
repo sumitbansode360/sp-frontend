@@ -58,9 +58,9 @@ export default function BranchesPage() {
             <h1 className="text-3xl font-extrabold tracking-tight text-[#071d3a]">
               Branch Master
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            {/* <p className="mt-1 text-sm text-slate-500">
               Manage and view corporate branch locations synced from CAS
-            </p>
+            </p> */}
           </div>
         </div>
   

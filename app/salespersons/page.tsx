@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight,
-  FileImage, Download, SlidersHorizontal, RotateCcw, Users, Upload,
+  FileImage, Download, SlidersHorizontal, RotateCcw, Users, Upload, 
+ChevronDown
 } from "lucide-react";
 import { toast } from "sonner";
 import SPCreateModal from "@/components/SPCreateModal";
@@ -265,25 +266,33 @@ export default function SalesPersonsPage() {
     return <div className="p-8 text-sm text-muted-foreground">Please login to view salespersons.</div>;
   }
 
-  return (
-  <div className="min-h-screen w-full max-w-full space-y-4 overflow-x-hidden bg-[#eef4fb] p-4 md:p-6">
-    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-      <div>
-        <div className="text-xs text-slate-500">Home / Sales Person Master</div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sales Person Master</h1>
+  
+
+
+return (
+  <div className="min-h-screen w-full min-w-0 max-w-full space-y-4 overflow-x-hidden bg-[#eef4fb] p-4 md:p-6">
+    {/* Page Header */}
+    <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="min-w-0">
+        <div className="text-xs text-slate-500">
+          Home / Sales Person Master
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          Sales Person Master
+        </h1>
         <p className="mt-0.5 text-sm text-slate-600">
           Manage salesperson profiles, branch assignments and regulatory details.
         </p>
       </div>
+
       <div className="flex flex-wrap gap-2">
-        {/* {canCreate && ( */}
-          <Button
-            onClick={() => setShowCreateModal(true)}
-            className="bg-blue-700 text-white shadow-sm hover:bg-blue-800"
-          >
-            <Plus className="mr-2 h-4 w-4" /> Create Sales Person
-          </Button>
-        {/* )} */}
+        <Button
+          onClick={() => setShowCreateModal(true)}
+          className="bg-blue-700 text-white shadow-sm hover:bg-blue-800"
+        >
+          <Plus className="mr-2 h-4 w-4" /> Create Sales Person
+        </Button>
+
         <Button
           onClick={() => setShowBulkUploadModal(true)}
           variant="outline"
@@ -291,6 +300,7 @@ export default function SalesPersonsPage() {
         >
           <Upload className="mr-2 h-4 w-4 text-blue-700" /> Bulk Upload
         </Button>
+
         <Button
           variant="outline"
           onClick={exportCurrentRows}
@@ -299,6 +309,7 @@ export default function SalesPersonsPage() {
         >
           <Download className="mr-2 h-4 w-4 text-blue-700" /> Export to Excel
         </Button>
+
         <Button
           type="button"
           variant="outline"
@@ -310,17 +321,21 @@ export default function SalesPersonsPage() {
       </div>
     </div>
 
-    <Card className="w-full min-w-0 max-w-full border-blue-200/80 bg-white shadow-sm">
-      <CardContent className="min-w-0 space-y-3 p-3 sm:p-4">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <div className="rounded-md bg-blue-50 p-2 text-blue-700">
-              <SlidersHorizontal className="h-4 w-4" />
+    {/* Search & Filters */}
+    <Card className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white shadow-sm">
+      <CardContent className="min-w-0 space-y-5 p-5 md:p-6">
+        <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg bg-blue-50 p-2.5 text-blue-700">
+              <SlidersHorizontal className="h-5 w-5" />
             </div>
+
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Search &amp; Filters</h2>
-              <p className="text-xs text-slate-500">Refine the SP list using the fields below.</p>
+              <h2 className="text-base font-semibold text-slate-900">
+                Search &amp; Filters
+              </h2>
             </div>
+
             {activeFilterCount > 0 && (
               <Badge className="ml-1 bg-blue-700 text-white hover:bg-blue-700">
                 {activeFilterCount} active
@@ -329,45 +344,147 @@ export default function SalesPersonsPage() {
           </div>
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-6">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          {/* 1. Search SP */}
           <label className="block min-w-0">
-            <span className="mb-1 block text-[11px] font-medium text-slate-600">Search SP</span>
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Search SP
+            </span>
+
             <span className="relative block">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-2.5 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-blue-700/70"
+                className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-blue-700"
               />
+
               <Input
                 placeholder="Name, SP ID, URN..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="h-9 w-full border-blue-200/90 bg-white pl-8 text-xs focus-visible:ring-blue-600"
+                className="h-11 w-full rounded-lg border-slate-200 bg-white pl-9 text-sm shadow-sm focus-visible:ring-blue-600"
               />
             </span>
           </label>
 
+          {/* 2. Branch */}
           <label className="block min-w-0">
-            <span className="mb-1 block text-[11px] font-medium text-slate-600">Branch</span>
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Branch
+            </span>
+
             <Input
               value={branchFilter}
               onChange={(e) => {
                 setBranchFilter(e.target.value);
                 setPage(1);
               }}
-              placeholder="Exact branch name"
-              className="h-9 border-blue-200/90 bg-white text-xs focus-visible:ring-blue-600"
+              placeholder="Search branch..."
+              className="h-11 w-full rounded-lg border-slate-200 bg-white text-sm shadow-sm focus-visible:ring-blue-600"
             />
           </label>
 
+          {/* 3. IRDAI URN */}
           <label className="block min-w-0">
-            <span className="mb-1 block text-[11px] font-medium text-slate-600">SP Status</span>
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              IRDAI URN
+            </span>
+
+            <Input
+              value={irdaiUrnFilter}
+              onChange={(e) => {
+                setIrdaiUrnFilter(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search URN..."
+              className="h-11 w-full rounded-lg border-slate-200 bg-white text-sm shadow-sm focus-visible:ring-blue-600"
+            />
+          </label>
+
+          {/* 4. State */}
+          <label className="block min-w-0">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              State
+            </span>
+
+            <div className="relative">
+              <input
+                type="text"
+                list="salesperson-state-options"
+                placeholder="Search or select state"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              />
+
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
+              <datalist id="salesperson-state-options">
+                <option value="Maharashtra" />
+                <option value="Karnataka" />
+                <option value="Gujarat" />
+                <option value="Delhi" />
+                <option value="Rajasthan" />
+                <option value="Uttar Pradesh" />
+                <option value="Madhya Pradesh" />
+                <option value="Tamil Nadu" />
+                <option value="Telangana" />
+                <option value="West Bengal" />
+              </datalist>
+            </div>
+          </label>
+
+          {/* 5. City */}
+          <label className="block min-w-0">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              City
+            </span>
+
+            <div className="relative">
+              <input
+                type="text"
+                list="salesperson-city-options"
+                placeholder="Search or select city"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              />
+
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
+              <datalist id="salesperson-city-options">
+                <option value="Mumbai" />
+                <option value="Pune" />
+                <option value="Nagpur" />
+                <option value="Nashik" />
+                <option value="Mysore" />
+                <option value="Bengaluru" />
+                <option value="Hubli" />
+                <option value="Ahmedabad" />
+                <option value="Surat" />
+                <option value="Vadodara" />
+                <option value="Delhi" />
+                <option value="Jaipur" />
+                <option value="Agra" />
+                <option value="Patiala" />
+                <option value="Chandigarh" />
+                <option value="Lucknow" />
+                <option value="Bhopal" />
+                <option value="Chennai" />
+                <option value="Hyderabad" />
+                <option value="Kolkata" />
+              </datalist>
+            </div>
+          </label>
+
+          {/* 6. SP Status */}
+          <label className="block min-w-0">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              SP Status
+            </span>
+
             <select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="h-9 w-full rounded-md border border-blue-200/90 bg-white px-2.5 text-xs text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="">All statuses</option>
               <option value="Active">Active</option>
@@ -375,86 +492,24 @@ export default function SalesPersonsPage() {
               <option value="Exited">Exited</option>
             </select>
           </label>
-
-          <label className="block min-w-0">
-            <span className="mb-1 block text-[11px] font-medium text-slate-600">IRDAI URN</span>
-            <Input
-              value={irdaiUrnFilter}
-              onChange={(e) => {
-                setIrdaiUrnFilter(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search URN"
-              className="h-9 border-blue-200/90 bg-white text-xs focus-visible:ring-blue-600"
-            />
-          </label>
-
-          <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-2">
-            <span className="mb-1 block text-[10px] font-semibold text-blue-950">Certificate expiry</span>
-            <div className="grid grid-cols-2 gap-1.5">
-              <Input
-                aria-label="Certificate expiry from"
-                type="date"
-                value={certExpiryFrom}
-                max={certExpiryTo || undefined}
-                onChange={(e) => {
-                  setCertExpiryFrom(e.target.value);
-                  setPage(1);
-                }}
-                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
-              />
-              <Input
-                aria-label="Certificate expiry to"
-                type="date"
-                value={certExpiryTo}
-                min={certExpiryFrom || undefined}
-                onChange={(e) => {
-                  setCertExpiryTo(e.target.value);
-                  setPage(1);
-                }}
-                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
-              />
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-2">
-            <span className="mb-1 block text-[10px] font-semibold text-blue-950">Effective date</span>
-            <div className="grid grid-cols-2 gap-1.5">
-              <Input
-                aria-label="Effective date from"
-                type="date"
-                value={effectiveFrom}
-                max={effectiveTo || undefined}
-                onChange={(e) => {
-                  setEffectiveFrom(e.target.value);
-                  setPage(1);
-                }}
-                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
-              />
-              <Input
-                aria-label="Effective date to"
-                type="date"
-                value={effectiveTo}
-                min={effectiveFrom || undefined}
-                onChange={(e) => {
-                  setEffectiveTo(e.target.value);
-                  setPage(1);
-                }}
-                className="h-7 min-w-0 border-blue-200/80 bg-white px-1.5 text-[11px]"
-              />
-            </div>
-          </div>
         </div>
       </CardContent>
     </Card>
 
-    <Card className="w-full min-w-0 max-w-full overflow-hidden border-blue-200/80 bg-white shadow-sm">
+    {/* Salesperson Records */}
+    <Card className="block w-full min-w-0 max-w-full overflow-hidden border-blue-200/80 bg-white shadow-sm">
+      {/* Records Header */}
       <div className="flex min-w-0 flex-col justify-between gap-2 border-b border-blue-100 bg-blue-50/40 px-4 py-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-blue-700" />
-          <h2 className="text-sm font-semibold text-slate-900">Salesperson Records</h2>
-          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">{totalCount} total</Badge>
+          <h2 className="text-sm font-semibold text-slate-900">
+            Salesperson Records
+          </h2>
+          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+            {totalCount} total
+          </Badge>
         </div>
+
         <div className="flex items-center gap-3 text-xs text-slate-600">
           <label className="flex items-center gap-1.5">
             <span>Rows per page:</span>
@@ -472,44 +527,110 @@ export default function SalesPersonsPage() {
               <option value={100}>100</option>
             </select>
           </label>
+
           <span>
             Showing {showingStart}–{showingEnd} of {totalCount}
           </span>
         </div>
       </div>
 
-      <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
-        <Table className="w-full table-fixed">
+      {/* IMPORTANT: This is the only horizontal scroll area */}
+      <div
+        className="block w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain"
+        style={{
+          width: "100%",
+          maxWidth: "100%",
+          contain: "inline-size",
+          WebkitOverflowScrolling: "touch",
+        }}
+      >
+        <Table className="w-full min-w-[1900px] table-fixed">
           <TableHeader>
             <TableRow className="border-blue-100 bg-blue-50/70 hover:bg-blue-50/70">
-              <TableHead className="w-[48px] px-2 text-xs font-semibold text-blue-950">#</TableHead>
-              <TableHead className="w-[14%] px-2 text-xs font-semibold text-blue-950">Branch</TableHead>
-              <TableHead className="w-[18%] px-2 text-xs font-semibold text-blue-950">SP Name &amp; Emp No</TableHead>
-              <TableHead className="w-[15%] px-2 text-xs font-semibold text-blue-950">Training &amp; URN</TableHead>
-              <TableHead className="w-[11%] px-2 text-xs font-semibold text-blue-950">Valid Upto</TableHead>
-              <TableHead className="w-[17%] px-2 text-xs font-semibold text-blue-950">Contact</TableHead>
-              <TableHead className="w-[16%] px-2 text-xs font-semibold text-blue-950">KYC &amp; PAN</TableHead>
-              <TableHead className="sticky right-0 z-10 w-[96px] whitespace-nowrap border-l border-blue-200/70 bg-blue-50/95 px-2 text-right text-xs font-semibold text-blue-950 backdrop-blur">
+              <TableHead className="w-[65px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                Sr No.
+              </TableHead>
+
+              <TableHead className="w-[140px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                Branch
+              </TableHead>
+
+              <TableHead className="w-[180px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                SP Name
+              </TableHead>
+
+              <TableHead className="w-[140px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                Employee Name
+              </TableHead>
+
+              <TableHead className="w-[130px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                Training ID
+              </TableHead>
+
+              <TableHead className="w-[150px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                URN No.
+              </TableHead>
+
+              <TableHead className="w-[140px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                Valid Upto Date
+              </TableHead>
+
+              <TableHead className="w-[200px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                E-mail ID
+              </TableHead>
+
+              <TableHead className="w-[140px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                Phone Number
+              </TableHead>
+
+              <TableHead className="w-[150px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                Aadhar Number
+              </TableHead>
+
+              <TableHead className="w-[140px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                PAN Number
+              </TableHead>
+
+              <TableHead className="w-[140px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                PAN Signature
+              </TableHead>
+
+              <TableHead className="w-[150px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                PAN
+              </TableHead>
+
+              <TableHead className="sticky right-0 z-10 w-[96px] whitespace-nowrap border-l border-blue-200/70 bg-blue-50/95 px-2 text-right text-xs font-semibold text-blue-950">
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
+
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-28 text-center text-sm text-slate-500">
+                <TableCell colSpan={14} className="h-28 text-center text-sm text-slate-500">
                   Loading salesperson records…
                 </TableCell>
               </TableRow>
             ) : salespersons.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-32 text-center">
+                <TableCell colSpan={14} className="h-32 text-center">
                   <div className="flex flex-col items-center gap-1">
                     <Users className="h-6 w-6 text-blue-400" />
-                    <p className="text-sm font-medium text-slate-800">No salespersons found</p>
-                    <p className="text-xs text-slate-500">Try adjusting the search or filters.</p>
+                    <p className="text-sm font-medium text-slate-800">
+                      No salespersons found
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Try adjusting the search or filters.
+                    </p>
+
                     {activeFilterCount > 0 && (
-                      <Button variant="link" size="sm" className="text-blue-700" onClick={clearFilters}>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="text-blue-700"
+                        onClick={clearFilters}
+                      >
                         Clear filters
                       </Button>
                     )}
@@ -518,63 +639,81 @@ export default function SalesPersonsPage() {
               </TableRow>
             ) : (
               salespersons.map((sp, index) => (
-                <TableRow key={sp.id} className="group border-blue-100/70 align-middle hover:bg-blue-50/40">
-                  <TableCell className="whitespace-nowrap px-2 text-xs text-slate-500">
+                <TableRow
+                  key={sp.id}
+                  className="group border-blue-100/70 align-middle hover:bg-blue-50/40"
+                >
+                  <TableCell className="whitespace-nowrap px-3 text-xs text-slate-500">
                     {(page - 1) * pageSize + index + 1}
                   </TableCell>
-                  <TableCell className="truncate px-2 text-xs text-slate-800" title={sp.current_working_branch || ""}>
+
+                  <TableCell
+                    className="truncate px-3 text-xs text-slate-800"
+                    title={sp.current_working_branch || ""}
+                  >
                     {sp.current_working_branch || "—"}
                   </TableCell>
-                  <TableCell className="min-w-0 px-2">
-                    <p
-                      className="truncate text-xs font-semibold text-slate-900"
-                      title={[sp.first_name, sp.middle_name, sp.last_name].filter(Boolean).join(" ")}
-                    >
-                      {[sp.first_name, sp.middle_name, sp.last_name].filter(Boolean).join(" ")}
-                    </p>
-                    <p className="truncate font-mono text-[11px] text-slate-500">Emp: {sp.sp_unique_id}</p>
+
+                  <TableCell className="truncate px-3 text-xs font-semibold text-slate-900">
+                    {[sp.first_name, sp.middle_name, sp.last_name]
+                      .filter(Boolean)
+                      .join(" ") || "—"}
                   </TableCell>
-                  <TableCell className="min-w-0 px-2">
-                    <p className="truncate text-xs text-slate-800" title={sp.training_id || ""}>
-                      Trn: {sp.training_id || "—"}
-                    </p>
-                    <p className="truncate font-mono text-[11px] text-slate-500" title={sp.irdai_urn || ""}>
-                      URN: {sp.irdai_urn || "—"}
-                    </p>
+
+                  <TableCell className="truncate px-3 font-mono text-xs text-slate-700">
+                    {sp.sp_unique_id || "—"}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap px-2 text-xs text-slate-800">
+
+                  <TableCell className="truncate px-3 text-xs text-slate-800">
+                    {sp.training_id || "—"}
+                  </TableCell>
+
+                  <TableCell className="truncate px-3 font-mono text-xs text-slate-700">
+                    {sp.irdai_urn || "—"}
+                  </TableCell>
+
+                  <TableCell className="whitespace-nowrap px-3 text-xs text-slate-800">
                     {formatDate(sp.certificate_expiry_date)}
                   </TableCell>
-                  <TableCell className="min-w-0 px-2">
-                    <p className="truncate text-xs text-slate-800" title={sp.email_id || ""}>
-                      {sp.email_id || "—"}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-500">{sp.mobile_number || "—"}</p>
+
+                  <TableCell
+                    className="truncate px-3 text-xs text-slate-800"
+                    title={sp.email_id || ""}
+                  >
+                    {sp.email_id || "—"}
                   </TableCell>
-                  <TableCell className="min-w-0 px-2">
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="min-w-0">
-                        <p className="truncate font-mono text-[11px] text-slate-800">
-                          Aadhaar: {sp.aadhaar_number ? "[Aadhaar Redacted]" : "—"}
-                        </p>
-                        <p className="truncate font-mono text-[11px] text-slate-500" title={sp.pan_number || ""}>
-                          PAN: {sp.pan_number || "—"}
-                        </p>
-                      </div>
-                      {sp.has_pan_card && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 shrink-0 text-blue-700 hover:bg-blue-100/70"
-                          title="Preview PAN Signature"
-                          onClick={() => handlePanPreview(sp)}
-                          disabled={panPreviewLoading}
-                        >
-                          <FileImage className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
+
+                  <TableCell className="whitespace-nowrap px-3 text-xs text-slate-800">
+                    {sp.mobile_number || "—"}
                   </TableCell>
+
+                  <TableCell className="truncate px-3 font-mono text-xs text-slate-700">
+                    {sp.aadhaar_number ? "[Aadhaar Redacted]" : "—"}
+                  </TableCell>
+
+                  <TableCell className="truncate px-3 font-mono text-xs text-slate-700">
+                    {sp.pan_number || "—"}
+                  </TableCell>
+
+                  <TableCell className="px-3 text-xs text-slate-700">
+                    —
+                  </TableCell>
+
+                  <TableCell className="px-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 whitespace-nowrap border-blue-200 text-blue-700 hover:bg-blue-50"
+                      title="Upload PAN Card"
+                      disabled
+                    >
+                      <Upload className="mr-1.5 h-3.5 w-3.5" />
+                      Upload Details
+                    </Button>
+                  </TableCell>
+
+                  {/* Existing Actions */}
                   <TableCell className="sticky right-0 z-10 border-l border-blue-200/70 bg-white px-2 text-right group-hover:bg-blue-50/60">
                     <div className="flex justify-end gap-0.5">
                       <Button
@@ -586,30 +725,32 @@ export default function SalesPersonsPage() {
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
+
                       {/* {canEdit && ( */}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-slate-700 hover:bg-blue-100/70 hover:text-blue-800"
-                          title="Edit SP"
-                          onClick={() => handleEdit(sp)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-slate-700 hover:bg-blue-100/70 hover:text-blue-800"
+                        title="Edit SP"
+                        onClick={() => handleEdit(sp)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
                       {/* )} */}
+
                       {/* {canDelete && ( */}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive hover:bg-red-50 hover:text-destructive"
-                          title="Delete SP"
-                          onClick={() => {
-                            setSpToDelete(sp);
-                            setShowDeleteModal(true);
-                          }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:bg-red-50 hover:text-destructive"
+                        title="Delete SP"
+                        onClick={() => {
+                          setSpToDelete(sp);
+                          setShowDeleteModal(true);
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                       {/* )} */}
                     </div>
                   </TableCell>
@@ -620,14 +761,17 @@ export default function SalesPersonsPage() {
         </Table>
       </div>
 
+      {/* Pagination */}
       <div className="flex min-w-0 flex-col justify-between gap-3 border-t border-blue-100 bg-white px-4 py-3 sm:flex-row sm:items-center">
         <div className="text-xs text-slate-600">
           Showing {showingStart}–{showingEnd} of {totalCount} records
         </div>
+
         <div className="flex items-center gap-2">
           <span className="mr-1 text-xs text-slate-600">
             Page {Math.min(page, Math.max(totalPages, 1))} of {Math.max(totalPages, 1)}
           </span>
+
           <Button
             variant="outline"
             size="sm"
@@ -637,6 +781,7 @@ export default function SalesPersonsPage() {
           >
             <ChevronLeft className="mr-1 h-4 w-4" /> Previous
           </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -650,6 +795,7 @@ export default function SalesPersonsPage() {
       </div>
     </Card>
 
+    {/* Create Sales Person Modal */}
     {showCreateModal && (
       <SPCreateModal
         onClose={() => setShowCreateModal(false)}
@@ -659,6 +805,8 @@ export default function SalesPersonsPage() {
         }}
       />
     )}
+
+    {/* Bulk Upload Modal */}
     {showBulkUploadModal && (
       <SPBulkUploadModal
         onClose={() => setShowBulkUploadModal(false)}
@@ -668,6 +816,8 @@ export default function SalesPersonsPage() {
         }}
       />
     )}
+
+    {/* Detail Modal */}
     {showDetailModal && selectedSP && (
       <SPDetailModal
         salesperson={selectedSP}
@@ -677,6 +827,8 @@ export default function SalesPersonsPage() {
         }}
       />
     )}
+
+    {/* Edit Modal */}
     {showEditModal && selectedSP && (
       <SPEditModal
         salesperson={selectedSP}
@@ -691,6 +843,8 @@ export default function SalesPersonsPage() {
         }}
       />
     )}
+
+    {/* Delete Confirmation Modal */}
     {showDeleteModal && spToDelete && (
       <DeleteConfirmModal
         open={showDeleteModal}
@@ -702,6 +856,8 @@ export default function SalesPersonsPage() {
         loading={deleting}
       />
     )}
+
+    {/* PAN Preview Dialog */}
     <Dialog
       open={panPreviewOpen}
       onOpenChange={(open) => {
@@ -711,9 +867,15 @@ export default function SalesPersonsPage() {
       <DialogContent className="max-w-4xl">
         <div className="flex flex-col items-center">
           {panPreviewLoading ? (
-            <div className="py-8 text-center text-sm">Loading PAN card…</div>
+            <div className="py-8 text-center text-sm">
+              Loading PAN card…
+            </div>
           ) : panPreviewUrl ? (
-            <img src={panPreviewUrl} alt="PAN Card" className="max-h-[85vh] max-w-full object-contain" />
+            <img
+              src={panPreviewUrl}
+              alt="PAN Card"
+              className="max-h-[85vh] max-w-full object-contain"
+            />
           ) : null}
         </div>
       </DialogContent>
@@ -721,3 +883,4 @@ export default function SalesPersonsPage() {
   </div>
 );
 }
+
