@@ -3,6 +3,8 @@ export interface Branch {
   cas_branch_id?: string;
   branch_name: string;
   branch_code?: string;
+  state?: string;
+  city?: string;
   is_active: boolean;
   last_synced_at?: string;
   created_at: string;
