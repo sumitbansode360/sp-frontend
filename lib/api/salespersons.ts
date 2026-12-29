@@ -12,7 +12,8 @@ export const salespersonsApi = {
   list: async (params?: {
     search?: string;
     status?: string;
-    branch?: string;
+    branch_mapping?: string;
+    current_working_branch?: string;
     sp_unique_id?: string;
     sp_name__icontains?: string;
     irdai_urn?: string;

@@ -46,9 +46,11 @@ export default function SalesPersonsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [debouncedBranch, setDebouncedBranch] = useState("");
+  const [debouncedCurrentWorkingBranch, setDebouncedCurrentWorkingBranch] = useState("");
   const [debouncedUrn, setDebouncedUrn] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
+  const [currentWorkingBranchFilter, setCurrentWorkingBranchFilter] = useState("");
   const [irdaiUrnFilter, setIrdaiUrnFilter] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -73,11 +75,12 @@ export default function SalesPersonsPage() {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(searchTerm.trim());
       setDebouncedBranch(branchFilter.trim());
+      setDebouncedCurrentWorkingBranch(currentWorkingBranchFilter.trim());
       setDebouncedUrn(irdaiUrnFilter.trim());
       setPage(1);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [searchTerm, branchFilter, irdaiUrnFilter]);
+  }, [searchTerm, branchFilter, currentWorkingBranchFilter, irdaiUrnFilter]);
 
   const fetchSalesPersons = async () => {
     try {
@@ -96,21 +99,23 @@ export default function SalesPersonsPage() {
   useEffect(() => {
     if (isAuthenticated) fetchSalesPersons();
   }, [
-    isAuthenticated, debouncedSearch, statusFilter, debouncedBranch, debouncedUrn,
+    isAuthenticated, debouncedSearch, statusFilter, debouncedBranch, debouncedCurrentWorkingBranch, debouncedUrn,
     page, pageSize,
   ]);
 
   const activeFilterCount = [
-    debouncedSearch, statusFilter, branchFilter.trim(), irdaiUrnFilter.trim(),
+    debouncedSearch, statusFilter, branchFilter.trim(), currentWorkingBranchFilter.trim(), irdaiUrnFilter.trim(),
   ].filter(Boolean).length;
 
   const clearFilters = () => {
     setSearchTerm("");
     setDebouncedSearch("");
     setDebouncedBranch("");
+    setDebouncedCurrentWorkingBranch("");
     setDebouncedUrn("");
     setStatusFilter("");
     setBranchFilter("");
+    setCurrentWorkingBranchFilter("");
     setIrdaiUrnFilter("");
     setPage(1);
   };
@@ -188,7 +193,8 @@ export default function SalesPersonsPage() {
     };
     if (debouncedSearch) params.search = debouncedSearch;
     if (statusFilter) params.status = statusFilter;
-    if (debouncedBranch) params.branch = debouncedBranch;
+    if (debouncedBranch) params.branch_mapping = debouncedBranch;
+    if (debouncedCurrentWorkingBranch) params.current_working_branch = debouncedCurrentWorkingBranch;
     if (debouncedUrn) params.irdai_urn__icontains = debouncedUrn;
     return params;
   };
@@ -317,7 +323,7 @@ export default function SalesPersonsPage() {
           </div>
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-5">
           <label className="block min-w-0">
             <span className="mb-1 block text-[11px] font-medium text-slate-600">Search SP</span>
             <span className="relative block">
@@ -335,14 +341,27 @@ export default function SalesPersonsPage() {
           </label>
 
           <label className="block min-w-0">
-            <span className="mb-1 block text-[11px] font-medium text-slate-600">Branch</span>
+            <span className="mb-1 block text-[11px] font-medium text-slate-600">Current Branch</span>
+            <Input
+              value={currentWorkingBranchFilter}
+              onChange={(e) => {
+                setCurrentWorkingBranchFilter(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search current branch"
+              className="h-9 border-blue-200/90 bg-white text-xs focus-visible:ring-blue-600"
+            />
+          </label>
+
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[11px] font-medium text-slate-600">Branch Assignments</span>
             <Input
               value={branchFilter}
               onChange={(e) => {
                 setBranchFilter(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search branch (case-insensitive)"
+              placeholder="Search branch assignments"
               className="h-9 border-blue-200/90 bg-white text-xs focus-visible:ring-blue-600"
             />
           </label>
