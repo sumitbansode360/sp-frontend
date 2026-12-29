@@ -134,24 +134,13 @@ export default function BranchesPage() {
 
   return (
     <div className="min-h-screen w-full max-w-full space-y-4 overflow-x-hidden bg-[#eef4fb] p-4 md:p-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="text-xs text-slate-500">Home / Branch Master</div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Branch Master</h1>
           <p className="mt-0.5 text-sm text-slate-600">
             Manage and view corporate branch locations synced from CAS
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={clearFilters}
-            disabled={activeFilterCount === 0}
-            className="border-blue-200/90 bg-white text-slate-800 hover:bg-blue-50"
-          >
-            <RotateCcw className="mr-2 h-3.5 w-3.5 text-blue-700" /> Clear filters
-          </Button>
         </div>
       </div>
 
@@ -167,6 +156,15 @@ export default function BranchesPage() {
                 <p className="text-xs text-slate-500">Refine the branch list using the fields below.</p>
               </div>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={clearFilters}
+              disabled={activeFilterCount === 0}
+              className="border-blue-200/90 bg-white text-slate-800 hover:bg-blue-50"
+            >
+              <RotateCcw className="mr-2 h-3.5 w-3.5 text-blue-700" /> Clear filters
+            </Button>
           </div>
 
           <div className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
@@ -244,19 +242,23 @@ export default function BranchesPage() {
           <div className="flex items-center gap-3 text-xs text-slate-600">
             <label className="flex items-center gap-1.5">
               <span>Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
+              <Select
+                value={String(pageSize)}
+                onValueChange={(value) => {
+                  setPageSize(Number(value));
                   setPage(1);
                 }}
-                className="h-7 rounded-md border border-blue-200 bg-white px-2 text-xs text-slate-800"
               >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
+                <SelectTrigger className="h-7 w-[70px] border-blue-200 bg-white text-xs text-slate-800 focus-visible:ring-blue-600">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="25">25</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
             <span>
               Showing {showingStart}–{showingEnd} of {totalCount}

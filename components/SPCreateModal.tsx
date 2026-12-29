@@ -241,8 +241,8 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create Sales Person</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-slate-900">Create Sales Person</DialogTitle>
+          <DialogDescription className="text-slate-500">
             Add a new sales person to the system with branch mappings.
           </DialogDescription>
         </DialogHeader>
@@ -250,24 +250,24 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
           <div className="grid gap-3 py-2">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="sp_unique_id">SP Unique ID *</Label>
+                <Label htmlFor="sp_unique_id" className="text-xs font-medium text-slate-600">SP Unique ID *</Label>
                 <Input
                   id="sp_unique_id"
                   value={formData.sp_unique_id}
                   onChange={(e) => setFormData({ ...formData, sp_unique_id: e.target.value })}
-                  className={errors.sp_unique_id ? 'border-red-500' : ''}
+                  className={errors.sp_unique_id ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.sp_unique_id && (
                   <p className="text-sm text-red-500 mt-1">{errors.sp_unique_id}</p>
                 )}
               </div>
               <div>
-                <Label htmlFor="first_name">First Name *</Label>
+                <Label htmlFor="first_name" className="text-xs font-medium text-slate-600">First Name *</Label>
                 <Input
                   id="first_name"
                   value={formData.first_name}
                   onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                  className={errors.first_name ? 'border-red-500' : ''}
+                  className={errors.first_name ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.first_name && (
                   <p className="text-sm text-red-500 mt-1">{errors.first_name}</p>
@@ -277,24 +277,24 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="middle_name">Middle Name (Optional)</Label>
+                <Label htmlFor="middle_name" className="text-xs font-medium text-slate-600">Middle Name (Optional)</Label>
                 <Input
                   id="middle_name"
                   value={formData.middle_name}
                   onChange={(e) => setFormData({ ...formData, middle_name: e.target.value })}
-                  className={errors.middle_name ? 'border-red-500' : ''}
+                  className={errors.middle_name ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.middle_name && (
                   <p className="text-sm text-red-500 mt-1">{errors.middle_name}</p>
                 )}
               </div>
               <div>
-                <Label htmlFor="last_name">Last Name *</Label>
+                <Label htmlFor="last_name" className="text-xs font-medium text-slate-600">Last Name *</Label>
                 <Input
                   id="last_name"
                   value={formData.last_name}
                   onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                  className={errors.last_name ? 'border-red-500' : ''}
+                  className={errors.last_name ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.last_name && (
                   <p className="text-sm text-red-500 mt-1">{errors.last_name}</p>
@@ -304,24 +304,24 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="irdai_urn">IRDAI URN *</Label>
+                <Label htmlFor="irdai_urn" className="text-xs font-medium text-slate-600">IRDAI URN *</Label>
                 <Input
                   id="irdai_urn"
                   value={formData.irdai_urn}
                   onChange={(e) => setFormData({ ...formData, irdai_urn: e.target.value.toUpperCase() })}
-                  className={errors.irdai_urn ? 'border-red-500' : ''}
+                  className={errors.irdai_urn ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.irdai_urn && (
                   <p className="text-sm text-red-500 mt-1">{errors.irdai_urn}</p>
                 )}
               </div>
               <div>
-                <Label htmlFor="mobile_number">Mobile Number *</Label>
+                <Label htmlFor="mobile_number" className="text-xs font-medium text-slate-600">Mobile Number *</Label>
                 <Input
                   id="mobile_number"
                   value={formData.mobile_number}
                   onChange={(e) => setFormData({ ...formData, mobile_number: e.target.value })}
-                  className={errors.mobile_number ? 'border-red-500' : ''}
+                  className={errors.mobile_number ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.mobile_number && (
                   <p className="text-sm text-red-500 mt-1">{errors.mobile_number}</p>
@@ -330,13 +330,13 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
             </div>
 
             <div>
-              <Label htmlFor="email_id">Email ID *</Label>
+              <Label htmlFor="email_id" className="text-xs font-medium text-slate-600">Email ID *</Label>
               <Input
                 id="email_id"
                 type="email"
                 value={formData.email_id}
                 onChange={(e) => setFormData({ ...formData, email_id: e.target.value })}
-                className={errors.email_id ? 'border-red-500' : ''}
+                className={errors.email_id ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
               />
               {errors.email_id && (
                 <p className="text-sm text-red-500 mt-1">{errors.email_id}</p>
@@ -345,7 +345,7 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Working Branch *</Label>
+                <Label className="text-xs font-medium text-slate-600">Working Branch *</Label>
                 <WorkingBranchSelect
                   value={formData.current_working_branch}
                   onChange={(branchName) => {
@@ -356,7 +356,7 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                 />
               </div>
               <div>
-                <Label>Branch Mapping *</Label>
+                <Label className="text-xs font-medium text-slate-600">Branch Mapping *</Label>
                 <BranchSelect
                   selectedBranches={selectedBranches}
                   onBranchesChange={setSelectedBranches}
@@ -367,26 +367,26 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="effective_date">Effective Date *</Label>
+                <Label htmlFor="effective_date" className="text-xs font-medium text-slate-600">Effective Date *</Label>
                 <Input
                   id="effective_date"
                   type="date"
                   value={formData.effective_date}
                   onChange={(e) => setFormData({ ...formData, effective_date: e.target.value })}
-                  className={errors.effective_date ? 'border-red-500' : ''}
+                  className={errors.effective_date ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.effective_date && (
                   <p className="text-sm text-red-500 mt-1">{errors.effective_date}</p>
                 )}
               </div>
               <div>
-                <Label htmlFor="certificate_expiry_date">Certificate Expiry Date *</Label>
+                <Label htmlFor="certificate_expiry_date" className="text-xs font-medium text-slate-600">Certificate Expiry Date *</Label>
                 <Input
                   id="certificate_expiry_date"
                   type="date"
                   value={formData.certificate_expiry_date}
                   onChange={(e) => setFormData({ ...formData, certificate_expiry_date: e.target.value })}
-                  className={errors.certificate_expiry_date ? 'border-red-500' : ''}
+                  className={errors.certificate_expiry_date ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.certificate_expiry_date && (
                   <p className="text-sm text-red-500 mt-1">{errors.certificate_expiry_date}</p>
@@ -396,24 +396,24 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="pan_number">PAN Number *</Label>
+                <Label htmlFor="pan_number" className="text-xs font-medium text-slate-600">PAN Number *</Label>
                 <Input
                   id="pan_number"
                   value={formData.pan_number}
                   onChange={(e) => setFormData({ ...formData, pan_number: e.target.value.toUpperCase() })}
-                  className={errors.pan_number ? 'border-red-500' : ''}
+                  className={errors.pan_number ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.pan_number && (
                   <p className="text-sm text-red-500 mt-1">{errors.pan_number}</p>
                 )}
               </div>
               <div>
-                <Label htmlFor="aadhaar_number">Aadhaar Number *</Label>
+                <Label htmlFor="aadhaar_number" className="text-xs font-medium text-slate-600">Aadhaar Number *</Label>
                 <Input
                   id="aadhaar_number"
                   value={formData.aadhaar_number}
                   onChange={(e) => setFormData({ ...formData, aadhaar_number: e.target.value })}
-                  className={errors.aadhaar_number ? 'border-red-500' : ''}
+                  className={errors.aadhaar_number ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                 />
                 {errors.aadhaar_number && (
                   <p className="text-sm text-red-500 mt-1">{errors.aadhaar_number}</p>
@@ -423,16 +423,16 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="pan_card">PAN Card Image (Optional)</Label>
+                <Label htmlFor="pan_card" className="text-xs font-medium text-slate-600">PAN Card Image (Optional)</Label>
                 {panPreviewUrl ? (
-                  <div className="mt-2 p-3 border rounded-lg bg-gray-50">
+                  <div className="mt-2 p-3 border border-blue-200/80 rounded-lg bg-blue-50/20">
                     <img
                       src={panPreviewUrl}
                       alt="PAN Card Preview"
                       className="max-w-full max-h-48 object-contain mx-auto"
                     />
                     <div className="flex justify-between items-center mt-2">
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-slate-500">
                         {panCardFile?.name} ({panCardFile ? (panCardFile.size / 1024).toFixed(1) : 0} KB)
                       </p>
                       <Button
@@ -440,6 +440,7 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                         variant="outline"
                         size="sm"
                         onClick={handlePanCardCancel}
+                        className="border-blue-200 text-slate-800 hover:bg-blue-50"
                       >
                         Cancel
                       </Button>
@@ -452,28 +453,28 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                       type="file"
                       accept="image/jpeg,image/jpg,image/png"
                       onChange={handlePanCardChange}
-                      className={errors.pan_card ? 'border-red-500' : ''}
+                      className={errors.pan_card ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                     />
-                    <Upload className="h-4 w-4 text-gray-400" />
+                    <Upload className="h-4 w-4 text-slate-400" />
                   </div>
                 )}
                 {errors.pan_card && (
                   <p className="text-sm text-red-500 mt-1">{errors.pan_card}</p>
                 )}
-                <p className="text-xs text-muted-foreground mt-1">Max file size: 2MB. Formats: JPG, PNG</p>
+                <p className="text-xs text-slate-500 mt-1">Max file size: 2MB. Formats: JPG, PNG</p>
               </div>
 
               <div>
-                <Label htmlFor="e_sign">E-Sign Image (Optional)</Label>
+                <Label htmlFor="e_sign" className="text-xs font-medium text-slate-600">E-Sign Image (Optional)</Label>
                 {eSignPreviewUrl ? (
-                  <div className="mt-2 p-3 border rounded-lg bg-gray-50">
+                  <div className="mt-2 p-3 border border-blue-200/80 rounded-lg bg-blue-50/20">
                     <img
                       src={eSignPreviewUrl}
                       alt="E-Sign Preview"
                       className="max-w-full max-h-48 object-contain mx-auto"
                     />
                     <div className="flex justify-between items-center mt-2">
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-slate-500">
                         {eSignFile?.name} ({eSignFile ? (eSignFile.size / 1024).toFixed(1) : 0} KB)
                       </p>
                       <Button
@@ -481,6 +482,7 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                         variant="outline"
                         size="sm"
                         onClick={handleESignCancel}
+                        className="border-blue-200 text-slate-800 hover:bg-blue-50"
                       >
                         Cancel
                       </Button>
@@ -493,24 +495,24 @@ export default function SPCreateModal({ onClose, onSuccess }: SPCreateModalProps
                       type="file"
                       accept="image/jpeg,image/jpg,image/png"
                       onChange={handleESignChange}
-                      className={errors.e_sign ? 'border-red-500' : ''}
+                      className={errors.e_sign ? 'border-red-500 border-blue-200/90 bg-white focus-visible:ring-blue-600' : 'border-blue-200/90 bg-white focus-visible:ring-blue-600'}
                     />
-                    <Upload className="h-4 w-4 text-gray-400" />
+                    <Upload className="h-4 w-4 text-slate-400" />
                   </div>
                 )}
                 {errors.e_sign && (
                   <p className="text-sm text-red-500 mt-1">{errors.e_sign}</p>
                 )}
-                <p className="text-xs text-muted-foreground mt-1">Max file size: 2MB. Formats: JPG, PNG</p>
+                <p className="text-xs text-slate-500 mt-1">Max file size: 2MB. Formats: JPG, PNG</p>
               </div>
             </div>
 
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} className="border-blue-200 text-slate-800 hover:bg-blue-50">
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} className="bg-blue-700 text-white hover:bg-blue-800">
               {loading ? 'Creating...' : 'Create'}
             </Button>
           </DialogFooter>

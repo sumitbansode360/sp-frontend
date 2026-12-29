@@ -16,6 +16,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import BranchSelect, { WorkingBranchSelect } from "@/components/BranchSelect";
 import {
@@ -73,14 +76,14 @@ function Field({
 }) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <Label htmlFor={id} className="text-xs font-medium text-foreground/80">
+      <Label htmlFor={id} className="text-xs font-medium text-slate-600">
         {label}{required ? " *" : ""}
       </Label>
       {children}
       {error ? (
         <p className="text-xs text-destructive">{error}</p>
       ) : hint ? (
-        <p className="text-[11px] leading-4 text-muted-foreground">{hint}</p>
+        <p className="text-[11px] leading-4 text-slate-500">{hint}</p>
       ) : null}
     </div>
   );
@@ -100,15 +103,15 @@ function Section({
   return (
     <section className="space-y-3">
       <div className="flex items-start gap-2.5">
-        <div className="mt-0.5 rounded-md bg-primary/10 p-2 text-primary">
+        <div className="mt-0.5 rounded-md bg-blue-50 p-2 text-blue-700">
           <Icon className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold">{title}</h3>
-          <p className="text-xs text-muted-foreground">{description}</p>
+          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          <p className="text-xs text-slate-500">{description}</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 rounded-lg border border-blue-200/80 bg-blue-50/20 p-3 sm:grid-cols-2">
         {children}
       </div>
     </section>
@@ -404,16 +407,16 @@ export default function SPEditModal({
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !loading) onClose(); }}>
       <DialogContent className="flex max-h-[94vh] w-[calc(100vw-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="border-b px-5 py-4 pr-12 sm:px-6">
+        <DialogHeader className="border-b border-blue-100 bg-blue-50/40 px-5 py-4 pr-12 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
-            <DialogTitle className="text-lg font-semibold">Edit Sales Person</DialogTitle>
+            <DialogTitle className="text-lg font-semibold text-slate-900">Edit Sales Person</DialogTitle>
             <Badge variant="outline" className={statusTone}>{formData.status}</Badge>
           </div>
-          <DialogDescription className="text-xs">
+          <DialogDescription className="text-xs text-slate-500">
             Update the SP record.
           </DialogDescription>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{salesperson.sp_unique_id}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+            <span className="font-medium text-slate-900">{salesperson.sp_unique_id}</span>
             <span>Created {dateValue(salesperson.created_at) || "-"}</span>
             <span>Last updated {dateValue(salesperson.updated_at) || "-"}</span>
           </div>
@@ -423,28 +426,28 @@ export default function SPEditModal({
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
             <Section icon={UserRound} title="Personal information" description="Update the salesperson's registered name and employee reference.">
               <Field label="SP Unique ID">
-                <Input value={salesperson.sp_unique_id} disabled className="h-9 bg-muted/50 text-muted-foreground" />
+                <Input value={salesperson.sp_unique_id} disabled className="h-9 border-blue-200/90 bg-blue-50/50 text-slate-500" />
               </Field>
               <Field id="training_id" label="Training ID" error={errors.training_id}>
-                <Input id="training_id" value={formData.training_id} onChange={(e) => updateField("training_id", e.target.value)} className="h-9" placeholder="Enter training ID" />
+                <Input id="training_id" value={formData.training_id} onChange={(e) => updateField("training_id", e.target.value)} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" placeholder="Enter training ID" />
               </Field>
               <Field id="first_name" label="First name" required error={errors.first_name}>
-                <Input id="first_name" value={formData.first_name} onChange={(e) => updateField("first_name", e.target.value)} className="h-9" />
+                <Input id="first_name" value={formData.first_name} onChange={(e) => updateField("first_name", e.target.value)} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
               <Field id="middle_name" label="Middle name">
-                <Input id="middle_name" value={formData.middle_name} onChange={(e) => updateField("middle_name", e.target.value)} className="h-9" />
+                <Input id="middle_name" value={formData.middle_name} onChange={(e) => updateField("middle_name", e.target.value)} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
               <Field id="last_name" label="Last name" required error={errors.last_name}>
-                <Input id="last_name" value={formData.last_name} onChange={(e) => updateField("last_name", e.target.value)} className="h-9" />
+                <Input id="last_name" value={formData.last_name} onChange={(e) => updateField("last_name", e.target.value)} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
             </Section>
 
             <Section icon={Contact} title="Contact information" description="Phone number and official email address.">
               <Field id="mobile_number" label="Mobile number" required error={errors.mobile_number}>
-                <Input id="mobile_number" inputMode="numeric" maxLength={10} value={formData.mobile_number} onChange={(e) => updateField("mobile_number", e.target.value.replace(/\D/g, "").slice(0, 10))} className="h-9" />
+                <Input id="mobile_number" inputMode="numeric" maxLength={10} value={formData.mobile_number} onChange={(e) => updateField("mobile_number", e.target.value.replace(/\D/g, "").slice(0, 10))} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
               <Field id="email_id" label="Email address" required error={errors.email_id}>
-                <Input id="email_id" type="email" value={formData.email_id} onChange={(e) => updateField("email_id", e.target.value)} className="h-9" />
+                <Input id="email_id" type="email" value={formData.email_id} onChange={(e) => updateField("email_id", e.target.value)} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
             </Section>
 
@@ -463,68 +466,76 @@ export default function SPEditModal({
 
             <Section icon={ShieldCheck} title="Regulatory & employment details" description="Manage IRDAI registration, status and certificate validity.">
               <Field id="irdai_urn" label="IRDAI URN" required error={errors.irdai_urn}>
-                <Input id="irdai_urn" value={formData.irdai_urn} onChange={(e) => updateField("irdai_urn", e.target.value.toUpperCase())} className="h-9" />
+                <Input id="irdai_urn" value={formData.irdai_urn} onChange={(e) => updateField("irdai_urn", e.target.value.toUpperCase())} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
               <Field id="status" label="SP status" required>
-                <select id="status" value={formData.status} onChange={(e) => updateField("status", e.target.value as SalesPerson["status"])} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="Exited">Exited</option>
-                </select>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) => updateField("status", value as SalesPerson["status"])}
+                >
+                  <SelectTrigger className="h-9 w-full border-blue-200/90 bg-white text-xs focus-visible:ring-blue-600">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Inactive">Inactive</SelectItem>
+                    <SelectItem value="Exited">Exited</SelectItem>
+                  </SelectContent>
+                </Select>
               </Field>
               <Field id="effective_date" label="Effective date" required error={errors.effective_date}>
-                <Input id="effective_date" type="date" value={formData.effective_date} onChange={(e) => updateField("effective_date", e.target.value)} className="h-9" />
+                <Input id="effective_date" type="date" value={formData.effective_date} onChange={(e) => updateField("effective_date", e.target.value)} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
               <Field id="certificate_expiry_date" label="Certificate expiry date" required error={errors.certificate_expiry_date}>
-                <Input id="certificate_expiry_date" type="date" value={formData.certificate_expiry_date} onChange={(e) => updateField("certificate_expiry_date", e.target.value)} className="h-9" />
+                <Input id="certificate_expiry_date" type="date" value={formData.certificate_expiry_date} onChange={(e) => updateField("certificate_expiry_date", e.target.value)} className="h-9 border-blue-200/90 bg-white focus-visible:ring-blue-600" />
               </Field>
             </Section>
 
             <Section icon={ShieldCheck} title="Identity details" description="Sensitive identifiers are masked by the API. Leave unchanged unless you need to replace them.">
               <Field id="pan_number" label="PAN number" error={errors.pan_number} hint="Enter the complete PAN only if it needs to be changed.">
-                <Input id="pan_number" value={formData.pan_number} onFocus={() => { if (formData.pan_number.startsWith("X")) updateField("pan_number", ""); }} onChange={(e) => updateField("pan_number", e.target.value.toUpperCase())} maxLength={10} className="h-9 font-mono uppercase tracking-wide" />
+                <Input id="pan_number" value={formData.pan_number} onFocus={() => { if (formData.pan_number.startsWith("X")) updateField("pan_number", ""); }} onChange={(e) => updateField("pan_number", e.target.value.toUpperCase())} maxLength={10} className="h-9 border-blue-200/90 bg-white font-mono uppercase tracking-wide focus-visible:ring-blue-600" />
               </Field>
               <Field id="aadhaar_number" label="Aadhaar number" error={errors.aadhaar_number} hint="Enter the complete 12-digit number only if it needs to be changed.">
-                <Input id="aadhaar_number" value={formData.aadhaar_number} onFocus={() => { if (formData.aadhaar_number.startsWith("X")) updateField("aadhaar_number", ""); }} onChange={(e) => updateField("aadhaar_number", e.target.value.replace(/\D/g, "").slice(0, 12))} maxLength={12} className="h-9 font-mono tracking-wide" />
+                <Input id="aadhaar_number" value={formData.aadhaar_number} onFocus={() => { if (formData.aadhaar_number.startsWith("X")) updateField("aadhaar_number", ""); }} onChange={(e) => updateField("aadhaar_number", e.target.value.replace(/\D/g, "").slice(0, 12))} maxLength={12} className="h-9 border-blue-200/90 bg-white font-mono tracking-wide focus-visible:ring-blue-600" />
               </Field>
               <div className="sm:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-medium">PAN card document</p>
-                      <p className="text-[11px] text-muted-foreground">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
+                      <p className="text-xs font-medium text-slate-900">PAN card document</p>
+                      <p className="text-[11px] text-slate-500">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
                     </div>
-                    {salesperson.has_pan_card && !panCardFile && <Badge variant="secondary">Already uploaded</Badge>}
+                    {salesperson.has_pan_card && !panCardFile && <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-100">Already uploaded</Badge>}
                   </div>
                   {newPanPreviewUrl ? (
-                    <div className="rounded-lg border bg-muted/20 p-3">
+                    <div className="rounded-lg border border-blue-200/80 bg-blue-50/20 p-3">
                       <div className="flex items-center justify-between gap-3 pb-2">
                         <div className="flex min-w-0 items-center gap-2 text-xs">
-                          <FileImage className="h-4 w-4 shrink-0 text-primary" />
-                          <span className="truncate font-medium">{panCardFile?.name}</span>
-                          <span className="shrink-0 text-muted-foreground">{panCardFile ? `${(panCardFile.size / 1024).toFixed(0)} KB` : ""}</span>
+                          <FileImage className="h-4 w-4 shrink-0 text-blue-700" />
+                          <span className="truncate font-medium text-slate-900">{panCardFile?.name}</span>
+                          <span className="shrink-0 text-slate-500">{panCardFile ? `${(panCardFile.size / 1024).toFixed(0)} KB` : ""}</span>
                         </div>
-                        <Button type="button" variant="ghost" size="sm" onClick={clearNewPanCard}><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={clearNewPanCard} className="text-slate-700 hover:bg-blue-50"><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
                       </div>
-                      <img src={newPanPreviewUrl} alt="New PAN card preview" className="mx-auto max-h-48 max-w-full rounded border bg-white object-contain" />
+                      <img src={newPanPreviewUrl} alt="New PAN card preview" className="mx-auto max-h-48 max-w-full rounded border border-blue-200/80 bg-white object-contain" />
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-dashed p-3">
-                      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-muted/30 p-2 mb-3">
+                    <div className="rounded-lg border border-dashed border-blue-200/80 p-3">
+                      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-blue-50/30 p-2 mb-3">
                         {panLoading ? (
-                          <span className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
+                          <span className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
                         ) : currentPanUrl ? (
                           <img src={currentPanUrl} alt="Current PAN card" className="max-h-28 max-w-full object-contain" />
                         ) : salesperson.has_pan_card ? (
-                          <span className="text-xs text-muted-foreground">Current PAN card uploaded</span>
+                          <span className="text-xs text-slate-500">Current PAN card uploaded</span>
                         ) : (
-                          <span className="text-xs text-muted-foreground">No PAN card uploaded</span>
+                          <span className="text-xs text-slate-500">No PAN card uploaded</span>
                         )}
                       </div>
-                      <label htmlFor="pan_card" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border bg-background px-3 py-3 text-center transition hover:bg-muted/40">
-                        <Upload className="h-5 w-5 text-muted-foreground" />
-                        <span className="text-xs font-medium">Choose replacement image</span>
-                        <span className="text-[11px] text-muted-foreground">JPG or PNG · Max 2 MB</span>
+                      <label htmlFor="pan_card" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-blue-200/80 bg-white px-3 py-3 text-center transition hover:bg-blue-50">
+                        <Upload className="h-5 w-5 text-slate-400" />
+                        <span className="text-xs font-medium text-slate-900">Choose replacement image</span>
+                        <span className="text-[11px] text-slate-500">JPG or PNG · Max 2 MB</span>
                         <Input id="pan_card" type="file" accept="image/jpeg,image/png" onChange={handlePanCardChange} className="hidden" />
                       </label>
                     </div>
@@ -535,40 +546,40 @@ export default function SPEditModal({
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-medium">E-sign document</p>
-                      <p className="text-[11px] text-muted-foreground">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
+                      <p className="text-xs font-medium text-slate-900">E-sign document</p>
+                      <p className="text-[11px] text-slate-500">Existing document can be retained or replaced with a JPG/PNG up to 2 MB.</p>
                     </div>
-                    {salesperson.has_e_sign && !eSignFile && <Badge variant="secondary">Already uploaded</Badge>}
+                    {salesperson.has_e_sign && !eSignFile && <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-100">Already uploaded</Badge>}
                   </div>
                   {newESignPreviewUrl ? (
-                    <div className="rounded-lg border bg-muted/20 p-3">
+                    <div className="rounded-lg border border-blue-200/80 bg-blue-50/20 p-3">
                       <div className="flex items-center justify-between gap-3 pb-2">
                         <div className="flex min-w-0 items-center gap-2 text-xs">
-                          <FileImage className="h-4 w-4 shrink-0 text-primary" />
-                          <span className="truncate font-medium">{eSignFile?.name}</span>
-                          <span className="shrink-0 text-muted-foreground">{eSignFile ? `${(eSignFile.size / 1024).toFixed(0)} KB` : ""}</span>
+                          <FileImage className="h-4 w-4 shrink-0 text-blue-700" />
+                          <span className="truncate font-medium text-slate-900">{eSignFile?.name}</span>
+                          <span className="shrink-0 text-slate-500">{eSignFile ? `${(eSignFile.size / 1024).toFixed(0)} KB` : ""}</span>
                         </div>
-                        <Button type="button" variant="ghost" size="sm" onClick={clearNewESign}><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={clearNewESign} className="text-slate-700 hover:bg-blue-50"><X className="mr-1 h-3.5 w-3.5" />Remove</Button>
                       </div>
-                      <img src={newESignPreviewUrl} alt="New e-sign preview" className="mx-auto max-h-48 max-w-full rounded border bg-white object-contain" />
+                      <img src={newESignPreviewUrl} alt="New e-sign preview" className="mx-auto max-h-48 max-w-full rounded border border-blue-200/80 bg-white object-contain" />
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-dashed p-3">
-                      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-muted/30 p-2 mb-3">
+                    <div className="rounded-lg border border-dashed border-blue-200/80 p-3">
+                      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-blue-50/30 p-2 mb-3">
                         {eSignLoading ? (
-                          <span className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
+                          <span className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Loading current document...</span>
                         ) : currentESignUrl ? (
                           <img src={currentESignUrl} alt="Current e-sign" className="max-h-28 max-w-full object-contain" />
                         ) : salesperson.has_e_sign ? (
-                          <span className="text-xs text-muted-foreground">Current e-sign uploaded</span>
+                          <span className="text-xs text-slate-500">Current e-sign uploaded</span>
                         ) : (
-                          <span className="text-xs text-muted-foreground">No e-sign uploaded</span>
+                          <span className="text-xs text-slate-500">No e-sign uploaded</span>
                         )}
                       </div>
-                      <label htmlFor="e_sign" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border bg-background px-3 py-3 text-center transition hover:bg-muted/40">
-                        <Upload className="h-5 w-5 text-muted-foreground" />
-                        <span className="text-xs font-medium">Choose replacement image</span>
-                        <span className="text-[11px] text-muted-foreground">JPG or PNG · Max 2 MB</span>
+                      <label htmlFor="e_sign" className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-blue-200/80 bg-white px-3 py-3 text-center transition hover:bg-blue-50">
+                        <Upload className="h-5 w-5 text-slate-400" />
+                        <span className="text-xs font-medium text-slate-900">Choose replacement image</span>
+                        <span className="text-[11px] text-slate-500">JPG or PNG · Max 2 MB</span>
                         <Input id="e_sign" type="file" accept="image/jpeg,image/png" onChange={handleESignChange} className="hidden" />
                       </label>
                     </div>
@@ -579,13 +590,13 @@ export default function SPEditModal({
             </Section>
 
             {showWarning && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                   <div className="space-y-2">
-                    <p className="text-sm font-semibold">This status change will end active branch mappings.</p>
-                    <p className="text-xs">Changing this SP from Active to {formData.status} will close all currently active branch mappings.</p>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                    <p className="text-sm font-semibold text-amber-950">This status change will end active branch mappings.</p>
+                    <p className="text-xs text-amber-800">Changing this SP from Active to {formData.status} will close all currently active branch mappings.</p>
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-amber-950">
                       <input type="checkbox" checked={warningConfirmed} onChange={(e) => setWarningConfirmed(e.target.checked)} className="h-4 w-4 rounded border-amber-400" />
                       I understand and want to proceed.
                     </label>
@@ -595,13 +606,13 @@ export default function SPEditModal({
             )}
           </div>
 
-          <DialogFooter className="sticky bottom-0 border-t bg-background px-5 py-3 sm:px-6">
-            <div className="mr-auto hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+          <DialogFooter className="sticky bottom-0 border-t border-blue-100 bg-blue-50/40 px-5 py-3 sm:px-6">
+            <div className="mr-auto hidden items-center gap-1.5 text-[11px] text-slate-500 sm:flex">
+              <CheckCircle2 className="h-3.5 w-3.5 text-blue-700" />
               Changes are saved to the SP record
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={loading}>Cancel</Button>
-            <Button type="submit" size="sm" disabled={loading || (showWarning && !warningConfirmed)}>
+            <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={loading} className="border-blue-200 text-slate-800 hover:bg-blue-50">Cancel</Button>
+            <Button type="submit" size="sm" disabled={loading || (showWarning && !warningConfirmed)} className="bg-blue-700 text-white hover:bg-blue-800">
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               {loading ? "Saving changes..." : "Save changes"}
             </Button>

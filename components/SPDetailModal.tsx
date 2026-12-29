@@ -32,8 +32,8 @@ const formatDateTime = (value?: string | null) => {
 function DetailItem({ label, value }: { label: string; value?: string | number | null }) {
   return (
     <div className="min-w-0 space-y-0.5">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="break-words text-sm font-medium text-foreground">{value === null || value === undefined || value === "" ? "-" : value}</p>
+      <p className="text-xs font-medium text-slate-600">{label}</p>
+      <p className="break-words text-sm font-medium text-slate-900">{value === null || value === undefined || value === "" ? "-" : value}</p>
     </div>
   );
 }
@@ -164,13 +164,13 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl max-h-[90vh] overflow-y-auto p-5 sm:p-6">
         <DialogHeader className="pb-1">
-          <DialogTitle className="text-lg">Sales Person Details</DialogTitle>
-          <p className="text-xs text-muted-foreground">{salesperson.sp_unique_id}</p>
+          <DialogTitle className="text-lg text-slate-900">Sales Person Details</DialogTitle>
+          <p className="text-xs text-slate-500">{salesperson.sp_unique_id}</p>
         </DialogHeader>
 
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Personal & Contact Information</h3>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h3 className="text-sm font-semibold text-slate-900">Personal & Contact Information</h3>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-blue-200/80 bg-blue-50/20 p-3 sm:grid-cols-2 lg:grid-cols-3">
             <DetailItem label="SP Unique ID" value={salesperson.sp_unique_id} />
             <DetailItem label="First Name" value={salesperson.first_name} />
             <DetailItem label="Middle Name" value={salesperson.middle_name} />
@@ -181,14 +181,25 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
         </section>
 
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Employment & Certification</h3>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h3 className="text-sm font-semibold text-slate-900">Employment & Certification</h3>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-blue-200/80 bg-blue-50/20 p-3 sm:grid-cols-2 lg:grid-cols-3">
             <DetailItem label="Training ID" value={salesperson.training_id} />
             <DetailItem label="Working Branch" value={salesperson.current_working_branch} />
             <DetailItem label="Working Branch Code" value={salesperson.current_working_branch_code} />
             <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">Status</p>
-              <Badge variant={getStatusBadgeVariant(salesperson.status)}>{salesperson.status}</Badge>
+              <p className="text-xs font-medium text-slate-600">Status</p>
+              <Badge
+                variant={getStatusBadgeVariant(salesperson.status)}
+                className={
+                  salesperson.status === "Active"
+                    ? "bg-blue-700 text-white hover:bg-blue-700"
+                    : salesperson.status === "Exited"
+                      ? "bg-red-100 text-red-800 hover:bg-red-100"
+                      : "bg-slate-200 text-slate-700 hover:bg-slate-200"
+                }
+              >
+                {salesperson.status}
+              </Badge>
             </div>
             <DetailItem label="IRDAI URN" value={salesperson.irdai_urn} />
             <DetailItem label="Effective Date" value={formatDate(salesperson.effective_date)} />
@@ -197,62 +208,62 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
         </section>
 
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Identity Information</h3>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border p-3 sm:grid-cols-2">
+          <h3 className="text-sm font-semibold text-slate-900">Identity Information</h3>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-blue-200/80 bg-blue-50/20 p-3 sm:grid-cols-2">
             <DetailItem label="PAN Number" value={salesperson.pan_number} />
             <DetailItem label="Aadhaar Number" value={salesperson.aadhaar_number} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border bg-muted/20 p-3">
+            <div className="rounded-lg border border-blue-200/80 bg-blue-50/20 p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold">PAN Card</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm font-semibold text-slate-900">PAN Card</p>
+                  <p className="text-xs text-slate-500">
                     {!salesperson.has_pan_card ? "No PAN card uploaded" : canViewPanCard ? "Uploaded document preview" : "You do not have permission to view this document"}
                   </p>
                 </div>
                 {salesperson.has_pan_card && canViewPanCard && (
-                  <Button variant="outline" size="sm" onClick={handleDownloadPanCard} disabled={downloadingPan}>
-                    {downloadingPan ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                  <Button variant="outline" size="sm" onClick={handleDownloadPanCard} disabled={downloadingPan} className="border-blue-200 text-slate-800 hover:bg-blue-50">
+                    {downloadingPan ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4 text-blue-700" />}
                     Download
                   </Button>
                 )}
               </div>
               {salesperson.has_pan_card && canViewPanCard && (
-                <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border bg-background p-2">
+                <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border border-blue-200/80 bg-white p-2">
                   {panLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading PAN card...</div>
+                    <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading PAN card...</div>
                   ) : panUrl ? (
                     <img src={panUrl} alt={`PAN card for ${salesperson.sp_unique_id}`} className="max-h-64 max-w-full rounded object-contain" />
                   ) : (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
+                    <div className="flex items-center gap-2 text-sm text-slate-500"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
                   )}
                 </div>
               )}
             </div>
-            <div className="rounded-lg border bg-muted/20 p-3">
+            <div className="rounded-lg border border-blue-200/80 bg-blue-50/20 p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold">E-Sign</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm font-semibold text-slate-900">E-Sign</p>
+                  <p className="text-xs text-slate-500">
                     {!salesperson.has_e_sign ? "No e-sign uploaded" : canViewESign ? "Uploaded document preview" : "You do not have permission to view this document"}
                   </p>
                 </div>
                 {salesperson.has_e_sign && canViewESign && (
-                  <Button variant="outline" size="sm" onClick={handleDownloadESign} disabled={downloadingESign}>
-                    {downloadingESign ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                  <Button variant="outline" size="sm" onClick={handleDownloadESign} disabled={downloadingESign} className="border-blue-200 text-slate-800 hover:bg-blue-50">
+                    {downloadingESign ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4 text-blue-700" />}
                     Download
                   </Button>
                 )}
               </div>
               {salesperson.has_e_sign && canViewESign && (
-                <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border bg-background p-2">
+                <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border border-blue-200/80 bg-white p-2">
                   {eSignLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading e-sign...</div>
+                    <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading e-sign...</div>
                   ) : eSignUrl ? (
                     <img src={eSignUrl} alt={`E-sign for ${salesperson.sp_unique_id}`} className="max-h-64 max-w-full rounded object-contain" />
                   ) : (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
+                    <div className="flex items-center gap-2 text-sm text-slate-500"><ImageOff className="h-4 w-4" /> Preview unavailable</div>
                   )}
                 </div>
               )}
@@ -262,51 +273,61 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
 
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold">Branch Mapping History</h3>
+            <h3 className="text-sm font-semibold text-slate-900">Branch Mapping History</h3>
             <Link href={`/salespersons/${salesperson.id}/mappings`} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="sm">
-                View All <ExternalLink className="ml-2 h-3.5 w-3.5" />
+              <Button variant="outline" size="sm" className="border-blue-200 text-slate-800 hover:bg-blue-50">
+                View All <ExternalLink className="ml-2 h-3.5 w-3.5 text-blue-700" />
               </Button>
             </Link>
           </div>
           {mappings.length ? (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-lg border border-blue-200/80">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="h-9">Branch Name</TableHead>
-                    <TableHead className="h-9">Branch Code</TableHead>
-                    <TableHead className="h-9">Effective From</TableHead>
-                    <TableHead className="h-9">Effective To</TableHead>
-                    <TableHead className="h-9">Status</TableHead>
+                  <TableRow className="border-blue-100 bg-blue-50/70 hover:bg-blue-50/70">
+                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Branch Name</TableHead>
+                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Branch Code</TableHead>
+                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Effective From</TableHead>
+                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Effective To</TableHead>
+                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {mappings.slice(0, 3).map((mapping) => (
-                    <TableRow key={mapping.id}>
-                      <TableCell className="py-2 text-sm font-medium">{mapping.branch_name}</TableCell>
-                      <TableCell className="py-2 text-sm">{mapping.branch_code || "-"}</TableCell>
-                      <TableCell className="py-2 text-sm">{formatDate(mapping.effective_from)}</TableCell>
-                      <TableCell className="py-2 text-sm">{mapping.effective_to ? formatDate(mapping.effective_to) : "Present"}</TableCell>
-                      <TableCell className="py-2"><Badge variant={mapping.status === "Active" ? "default" : "secondary"}>{mapping.status}</Badge></TableCell>
+                    <TableRow key={mapping.id} className="border-blue-100/70 hover:bg-blue-50/40">
+                      <TableCell className="py-2 text-sm font-medium text-slate-900">{mapping.branch_name}</TableCell>
+                      <TableCell className="py-2 text-sm text-slate-700">{mapping.branch_code || "-"}</TableCell>
+                      <TableCell className="py-2 text-sm text-slate-700">{formatDate(mapping.effective_from)}</TableCell>
+                      <TableCell className="py-2 text-sm text-slate-700">{mapping.effective_to ? formatDate(mapping.effective_to) : "Present"}</TableCell>
+                      <TableCell className="py-2">
+                        <Badge
+                          className={
+                            mapping.status === "Active"
+                              ? "bg-blue-700 text-white hover:bg-blue-700"
+                              : "bg-slate-200 text-slate-700 hover:bg-slate-200"
+                          }
+                        >
+                          {mapping.status}
+                        </Badge>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
           ) : (
-            <p className="rounded-lg border p-3 text-sm text-muted-foreground">No branch mappings found.</p>
+            <p className="rounded-lg border border-blue-200/80 p-3 text-sm text-slate-500">No branch mappings found.</p>
           )}
-          {mappings.length > 3 && <p className="text-xs text-muted-foreground">Showing 3 of {mappings.length} mappings. Select View All to see the complete history.</p>}
+          {mappings.length > 3 && <p className="text-xs text-slate-500">Showing 3 of {mappings.length} mappings. Select View All to see the complete history.</p>}
         </section>
 
-        <section className="grid grid-cols-1 gap-3 border-t pt-3 text-xs sm:grid-cols-2">
+        <section className="grid grid-cols-1 gap-3 border-t border-blue-100 pt-3 text-xs sm:grid-cols-2">
           <DetailItem label="Created At" value={formatDateTime(salesperson.created_at)} />
           <DetailItem label="Last Updated At" value={formatDateTime(salesperson.updated_at)} />
         </section>
 
         <div className="flex justify-end pt-1">
-          <Button size="sm" onClick={onClose}>Close</Button>
+          <Button size="sm" onClick={onClose} className="bg-blue-700 text-white hover:bg-blue-800">Close</Button>
         </div>
       </DialogContent>
     </Dialog>
