@@ -140,14 +140,15 @@ export const salespersonsApi = {
     });
 
     // Check content type to determine response type
-    const contentType = response.headers['content-type'] || '';
+    const contentTypeHeader = response.headers['content-type'];
+    const contentType = typeof contentTypeHeader === 'string' ? contentTypeHeader : '';
 
     if (contentType.includes('application/json')) {
       // Parse as JSON (success or API error)
       const text = await response.data.text();
       const data = JSON.parse(text);
       return { success: true, data };
-    } else if (contentType.includes('spreadsheetml')) {
+    } else if (contentType.includes('spreadsheetml') || contentType.includes('sheet')) {
       // XLSX error workbook
       return {
         success: false,
