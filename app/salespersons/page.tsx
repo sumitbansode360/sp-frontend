@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -706,11 +707,13 @@ export default function SalesPersonsPage() {
                   Effective Date
                 </TableHead>
 
-                <TableHead className="min-w-[180px] max-w-[250px] px-2 text-xs font-semibold text-blue-950">
+                {/* Fixed Email ID column width */}
+                <TableHead className="w-[260px] min-w-[260px] max-w-[260px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
                   E-mail Id
                 </TableHead>
 
-                <TableHead className="px-2 text-xs font-semibold text-blue-950">
+                {/* Fixed Phone Number column width */}
+                <TableHead className="w-[150px] min-w-[150px] max-w-[150px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
                   Phone Number
                 </TableHead>
 
@@ -836,12 +839,17 @@ export default function SalesPersonsPage() {
                       {formatDate(sp.effective_date)}
                     </TableCell>
 
-                    <TableCell className="min-w-[180px] max-w-[250px] px-2 text-xs text-slate-800">
+                    {/* Fixed Email ID cell with truncation and hover title */}
+                    <TableCell
+                      className="w-[260px] min-w-[260px] max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap px-3 text-xs text-slate-800"
+                      title={sp.email_id || ""}
+                    >
                       {sp.email_id || "—"}
                     </TableCell>
 
+                    {/* Fixed Phone Number cell */}
                     <TableCell
-                      className="max-w-[120px] truncate px-2 text-xs text-slate-800"
+                      className="w-[150px] min-w-[150px] max-w-[150px] truncate whitespace-nowrap px-3 text-xs text-slate-800"
                       title={sp.mobile_number || ""}
                     >
                       {sp.mobile_number || "—"}
