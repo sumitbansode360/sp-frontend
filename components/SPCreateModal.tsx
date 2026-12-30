@@ -321,7 +321,7 @@ export default function SPCreateModal({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="sp_unique_id" className={labelClass}>
-                  SP Unique ID *
+                  SP Unique ID / Employee No *
                 </Label>
                 <Input
                   id="sp_unique_id"
