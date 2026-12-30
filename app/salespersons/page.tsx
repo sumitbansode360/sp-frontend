@@ -352,6 +352,7 @@ export default function SalesPersonsPage() {
         "Valid Upto Date",
         "Effective Date",
         "E-mail Id",
+        "Status",
         "Phone Number",
         "Aadhar Number",
         "PAN Number",
@@ -370,6 +371,7 @@ export default function SalesPersonsPage() {
         sp.certificate_expiry_date || "",
         sp.effective_date || "",
         sp.email_id || "",
+        sp.status || "",
         sp.mobile_number || "",
         sp.aadhaar_number || "",
         sp.pan_number || "",
@@ -712,6 +714,11 @@ export default function SalesPersonsPage() {
                   E-mail Id
                 </TableHead>
 
+                {/* NEW: Status column */}
+                <TableHead className="w-[110px] min-w-[110px] max-w-[110px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
+                  Status
+                </TableHead>
+
                 {/* Fixed Phone Number column width */}
                 <TableHead className="w-[150px] min-w-[150px] max-w-[150px] whitespace-nowrap px-3 text-xs font-semibold text-blue-950">
                   Phone Number
@@ -739,7 +746,7 @@ export default function SalesPersonsPage() {
               {loading ? (
                 <TableRow>
                   <TableCell
-                    colSpan={16}
+                    colSpan={17}
                     className="h-28 text-center text-sm text-slate-500"
                   >
                     Loading salesperson records…
@@ -747,7 +754,7 @@ export default function SalesPersonsPage() {
                 </TableRow>
               ) : salespersons.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={16} className="h-32 text-center">
+                  <TableCell colSpan={17} className="h-32 text-center">
                     <div className="flex flex-col items-center gap-1">
                       <Users className="h-6 w-6 text-blue-400" />
 
@@ -839,12 +846,28 @@ export default function SalesPersonsPage() {
                       {formatDate(sp.effective_date)}
                     </TableCell>
 
-                    {/* Fixed Email ID cell with truncation and hover title */}
+                    {/* Fixed Email ID cell */}
                     <TableCell
                       className="w-[260px] min-w-[260px] max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap px-3 text-xs text-slate-800"
                       title={sp.email_id || ""}
                     >
                       {sp.email_id || "—"}
+                    </TableCell>
+
+                    {/* NEW: Status cell */}
+                    <TableCell className="w-[110px] min-w-[110px] max-w-[110px] px-3">
+                      <Badge
+                        variant="outline"
+                        className={
+                          sp.status === "Active"
+                            ? "border-green-200 bg-green-50 text-green-700"
+                            : sp.status === "Inactive"
+                            ? "border-yellow-200 bg-yellow-50 text-yellow-700"
+                            : "border-red-200 bg-red-50 text-red-700"
+                        }
+                      >
+                        {sp.status}
+                      </Badge>
                     </TableCell>
 
                     {/* Fixed Phone Number cell */}
