@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { Search, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -118,18 +121,22 @@ export default function BranchMappingsPage({ params }: { params: { id: string } 
             className="border-blue-200/90 bg-white pl-9 focus-visible:ring-blue-600"
           />
         </div>
-        <select
+        <Select
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
+          onValueChange={(value) => {
+            setStatusFilter(value);
             setPage(1);
           }}
-          className="h-10 rounded-md border border-blue-200/90 bg-white px-3 text-sm text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
-          <option value="">All Status</option>
-          <option value="Active">Active</option>
-          <option value="Inactive">Inactive</option>
-        </select>
+          <SelectTrigger className="h-10 w-[140px] border-blue-200/90 bg-white text-sm text-slate-800 focus-visible:ring-blue-600">
+            <SelectValue placeholder="All Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">All Status</SelectItem>
+            <SelectItem value="Active">Active</SelectItem>
+            <SelectItem value="Inactive">Inactive</SelectItem>
+          </SelectContent>
+        </Select>
       </CardContent>
     </Card>
 
@@ -195,19 +202,23 @@ export default function BranchMappingsPage({ params }: { params: { id: string } 
             ? "0 results"
             : `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, totalCount)} of ${totalCount}`}
         </span>
-        <select
-          value={pageSize}
-          onChange={(e) => {
-            setPageSize(Number(e.target.value));
+        <Select
+          value={String(pageSize)}
+          onValueChange={(value) => {
+            setPageSize(Number(value));
             setPage(1);
           }}
-          className="h-8 rounded-md border border-blue-200/90 bg-blue-50/40 px-2 text-slate-800"
         >
-          <option value={10}>10 per page</option>
-          <option value={25}>25 per page</option>
-          <option value={50}>50 per page</option>
-          <option value={100}>100 per page</option>
-        </select>
+          <SelectTrigger className="h-8 w-[120px] border-blue-200/90 bg-blue-50/40 text-slate-800 focus-visible:ring-blue-600">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="10">10 per page</SelectItem>
+            <SelectItem value="25">25 per page</SelectItem>
+            <SelectItem value="50">50 per page</SelectItem>
+            <SelectItem value="100">100 per page</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       {totalPages > 1 && (
         <div className="flex items-center gap-2">

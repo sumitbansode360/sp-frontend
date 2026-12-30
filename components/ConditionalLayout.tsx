@@ -23,18 +23,26 @@ export default function ConditionalLayout({
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen min-w-screen">
-        <AppSidebar />
-        <main className="flex-1 bg-gray-50 flex flex-col">
-          <div className="px-4 py-2 border-b bg-white">
-            <Navbar />
-          </div>
-          <div className="flex-1 p-4">
-            {children}
-          </div>
-        </main>
-      </div>
-    </SidebarProvider>
-  );
+  <SidebarProvider>
+    <div className="flex min-h-screen w-full min-w-0 max-w-full overflow-hidden">
+      {/* Sidebar */}
+      <AppSidebar />
+
+      {/* Main Content */}
+      <main className="flex min-w-0 flex-1 flex-col overflow-x-hidden bg-gray-50">
+
+        {/* Navbar */}
+        <div className="shrink-0 border-b bg-white px-4 py-2">
+          <Navbar />
+        </div>
+
+        {/* Page Content */}
+        <div className="min-w-0 flex-1 overflow-x-hidden p-4">
+          {children}
+        </div>
+
+      </main>
+    </div>
+  </SidebarProvider>
+);
 }

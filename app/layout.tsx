@@ -23,20 +23,23 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <AuthProvider>
-          <ProtectedRoute>
+  <html
+    lang="en"
+    className={`${geistSans.variable} ${geistMono.variable} h-full antialiased overflow-x-hidden`}
+  >
+    <body className="flex min-h-full w-full min-w-0 flex-col overflow-x-hidden">
+      <AuthProvider>
+        <ProtectedRoute>
+          <div className="flex w-full min-w-0 flex-1 flex-col overflow-x-hidden">
             <ConditionalLayout>
               {children}
             </ConditionalLayout>
-          </ProtectedRoute>
-          <Toaster />
-        </AuthProvider>
-      </body>
-    </html>
-  );
+          </div>
+        </ProtectedRoute>
+
+        <Toaster />
+      </AuthProvider>
+    </body>
+  </html>
+);
 }

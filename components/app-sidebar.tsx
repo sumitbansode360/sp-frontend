@@ -55,10 +55,10 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-2 w-full">
+        <div className="flex items-center w-full">
           <Users className="size-8 flex-shrink-0" />
           <p
-            className={`font-bold transition-all duration-200 overflow-hidden whitespace-nowrap ${
+            className={`font-bold transition-all duration-200 overflow-hidden whitespace-nowrap ml-2 ${
               state === "collapsed" ? "w-0 opacity-0" : "w-auto opacity-100"
             }`}
           >

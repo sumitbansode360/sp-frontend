@@ -12,7 +12,8 @@ export const salespersonsApi = {
   list: async (params?: {
     search?: string;
     status?: string;
-    branch?: string;
+    branch_mapping?: string;
+    current_working_branch?: string;
     sp_unique_id?: string;
     sp_name__icontains?: string;
     irdai_urn?: string;
@@ -34,12 +35,14 @@ export const salespersonsApi = {
   },
 
   create: async (data: SalesPersonCreateRequest): Promise<SalesPerson> => {
-    // If pan_card is a File, use FormData for multipart upload
-    if (data.pan_card instanceof File) {
+    // If pan_card or e_sign is a File, use FormData for multipart upload
+    if (data.pan_card instanceof File || data.e_sign instanceof File) {
       const formData = new FormData();
       Object.keys(data).forEach((key) => {
         if (key === 'pan_card' && data.pan_card instanceof File) {
           formData.append('pan_card', data.pan_card);
+        } else if (key === 'e_sign' && data.e_sign instanceof File) {
+          formData.append('e_sign', data.e_sign);
         } else if (key === 'branches' && Array.isArray(data.branches)) {
           data.branches.forEach((branch) => formData.append('branches', branch));
         } else if (data[key as keyof SalesPersonCreateRequest] !== undefined) {
@@ -55,12 +58,14 @@ export const salespersonsApi = {
   },
 
   update: async (id: string, data: SalesPersonUpdateRequest): Promise<SalesPerson> => {
-    // If pan_card is a File, use FormData for multipart upload
-    if (data.pan_card instanceof File) {
+    // If pan_card or e_sign is a File, use FormData for multipart upload
+    if (data.pan_card instanceof File || data.e_sign instanceof File) {
       const formData = new FormData();
       Object.keys(data).forEach((key) => {
         if (key === 'pan_card' && data.pan_card instanceof File) {
           formData.append('pan_card', data.pan_card);
+        } else if (key === 'e_sign' && data.e_sign instanceof File) {
+          formData.append('e_sign', data.e_sign);
         } else if (key === 'branches' && Array.isArray(data.branches)) {
           data.branches.forEach((branch) => formData.append('branches', branch));
         } else if (data[key as keyof SalesPersonUpdateRequest] !== undefined) {
@@ -111,6 +116,20 @@ export const salespersonsApi = {
     return response.data;
   },
 
+  uploadESign: async (id: string, file: File): Promise<void> => {
+    const formData = new FormData();
+    formData.append('e_sign', file);
+    // Don't set Content-Type header - let browser set it with boundary
+    await api.put(`/api/salespersons/${id}/e-sign/`, formData);
+  },
+
+  downloadESign: async (id: string): Promise<Blob> => {
+    const response = await api.get(`/api/salespersons/${id}/e-sign/`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
   downloadBulkTemplate: async (): Promise<void> => {
     const response = await api.get('/api/salespersons/bulk-template/', {
       responseType: 'blob',
@@ -134,40 +153,64 @@ export const salespersonsApi = {
     const formData = new FormData();
     formData.append('file', file);
 
-    // Use responseType blob to handle both JSON and XLSX responses
-    const response = await api.post('/api/salespersons/bulk-upload/', formData, {
-      responseType: 'blob',
-    });
+    try {
+      const response = await api.post('/api/salespersons/bulk-upload/', formData, {
+        responseType: 'blob',
+      });
 
-    // Check content type to determine response type
-    const contentType = response.headers['content-type'] || '';
-
-    if (contentType.includes('application/json')) {
-      // Parse as JSON (success or API error)
-      const text = await response.data.text();
-      const data = JSON.parse(text);
-      return { success: true, data };
-    } else if (contentType.includes('spreadsheetml')) {
-      // XLSX error workbook
-      return {
-        success: false,
-        errorBlob: response.data,
-        errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
-      };
-    } else {
-      // Unexpected content type, try to parse as JSON
-      try {
-        const text = await response.data.text();
-        const data = JSON.parse(text);
-        return { success: true, data };
-      } catch {
-        // If not JSON, return as blob
+      // Check status code first - 422 means validation errors (XLSX)
+      if (response.status === 422) {
         return {
           success: false,
           errorBlob: response.data,
           errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
         };
       }
+
+      // For other status codes, check content type
+      const contentTypeHeader = response.headers['content-type'] || '';
+      const contentType = contentTypeHeader.toLowerCase();
+
+      if (contentType.includes('application/json')) {
+        const text = await response.data.text();
+        const data = JSON.parse(text);
+        return { success: true, data };
+      } else if (contentType.includes('spreadsheetml') || contentType.includes('sheet')) {
+        return {
+          success: false,
+          errorBlob: response.data,
+          errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+        };
+      }
+
+      // Fallback: try to parse as JSON
+      try {
+        const text = await response.data.text();
+        const data = JSON.parse(text);
+        return { success: true, data };
+      } catch {
+        return {
+          success: false,
+          errorBlob: response.data,
+          errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+        };
+      }
+    } catch (error: any) {
+      // Axios throws error for 4xx status codes - handle 422 specifically
+      if (error.response?.status === 422) {
+        const contentTypeHeader = error.response.headers['content-type'] || '';
+        const contentType = contentTypeHeader.toLowerCase();
+
+        if (contentType.includes('spreadsheetml') || contentType.includes('sheet')) {
+          return {
+            success: false,
+            errorBlob: error.response.data,
+            errorFileName: 'SP_Bulk_Upload_Errors.xlsx',
+          };
+        }
+      }
+      // Re-throw other errors
+      throw error;
     }
   },
 };
