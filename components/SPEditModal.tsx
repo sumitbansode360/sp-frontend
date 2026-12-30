@@ -22,7 +22,6 @@ import {
 import { toast } from "sonner";
 import BranchSelect, { WorkingBranchSelect } from "@/components/BranchSelect";
 import {
-  AlertTriangle,
   CheckCircle2,
   Contact,
   FileImage,
@@ -150,8 +149,6 @@ export default function SPEditModal({
   const [eSignLoading, setESignLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-  const [showWarning, setShowWarning] = useState(false);
-  const [warningConfirmed, setWarningConfirmed] = useState(false);
 
   useEffect(() => {
     const activeBranches = salesperson.branch_mappings
@@ -220,14 +217,6 @@ export default function SPEditModal({
       if (newESignPreviewUrl) URL.revokeObjectURL(newESignPreviewUrl);
     };
   }, [newPanPreviewUrl, newESignPreviewUrl]);
-
-  useEffect(() => {
-    const changingAwayFromActive =
-      salesperson.status === "Active" &&
-      (formData.status === "Inactive" || formData.status === "Exited");
-    setShowWarning(changingAwayFromActive);
-    if (!changingAwayFromActive) setWarningConfirmed(false);
-  }, [formData.status, salesperson.status]);
 
   const updateField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setFormData((current) => ({ ...current, [key]: value }));
@@ -340,10 +329,6 @@ export default function SPEditModal({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (showWarning && !warningConfirmed) {
-      toast.error("Please confirm the status-change warning.");
-      return;
-    }
     if (!validate()) {
       toast.error("Please review the highlighted fields.");
       return;
@@ -399,10 +384,10 @@ export default function SPEditModal({
 
   const statusTone =
     formData.status === "Active"
-      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+      ? "border-green-200 bg-green-50 text-green-700"
       : formData.status === "Exited"
-        ? "bg-rose-50 text-rose-700 border-rose-200"
-        : "bg-amber-50 text-amber-700 border-amber-200";
+        ? "border-red-200 bg-red-50 text-red-700"
+        : "border-yellow-200 bg-yellow-50 text-yellow-700";
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !loading) onClose(); }}>
@@ -588,22 +573,6 @@ export default function SPEditModal({
                 </div>
               </div>
             </Section>
-
-            {showWarning && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <div className="space-y-2">
-                    <p className="text-sm font-semibold text-amber-950">This status change will end active branch mappings.</p>
-                    <p className="text-xs text-amber-800">Changing this SP from Active to {formData.status} will close all currently active branch mappings.</p>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-amber-950">
-                      <input type="checkbox" checked={warningConfirmed} onChange={(e) => setWarningConfirmed(e.target.checked)} className="h-4 w-4 rounded border-amber-400" />
-                      I understand and want to proceed.
-                    </label>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           <DialogFooter className="sticky bottom-0 border-t border-blue-100 bg-blue-50/40 px-5 py-3 sm:px-6">
@@ -612,7 +581,7 @@ export default function SPEditModal({
               Changes are saved to the SP record
             </div>
             <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={loading} className="border-blue-200 text-slate-800 hover:bg-blue-50">Cancel</Button>
-            <Button type="submit" size="sm" disabled={loading || (showWarning && !warningConfirmed)} className="bg-blue-700 text-white hover:bg-blue-800">
+            <Button type="submit" size="sm" disabled={loading} className="bg-blue-700 text-white hover:bg-blue-800">
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               {loading ? "Saving changes..." : "Save changes"}
             </Button>

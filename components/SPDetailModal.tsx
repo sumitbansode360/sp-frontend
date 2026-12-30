@@ -160,6 +160,12 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
     return "secondary";
   };
 
+  const getStatusColor = (status: string) => {
+    if (status === "Active") return "border-green-200 bg-green-50 text-green-700";
+    if (status === "Exited") return "border-red-200 bg-red-50 text-red-700";
+    return "border-yellow-200 bg-yellow-50 text-yellow-700";
+  };
+
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl max-h-[90vh] overflow-y-auto p-5 sm:p-6">
@@ -189,14 +195,8 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
             <div className="space-y-1">
               <p className="text-xs font-medium text-slate-600">Status</p>
               <Badge
-                variant={getStatusBadgeVariant(salesperson.status)}
-                className={
-                  salesperson.status === "Active"
-                    ? "bg-blue-700 text-white hover:bg-blue-700"
-                    : salesperson.status === "Exited"
-                      ? "bg-red-100 text-red-800 hover:bg-red-100"
-                      : "bg-slate-200 text-slate-700 hover:bg-slate-200"
-                }
+                variant="outline"
+                className={getStatusColor(salesperson.status)}
               >
                 {salesperson.status}
               </Badge>
@@ -301,10 +301,11 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
                       <TableCell className="py-2 text-sm text-slate-700">{mapping.effective_to ? formatDate(mapping.effective_to) : "Present"}</TableCell>
                       <TableCell className="py-2">
                         <Badge
+                          variant="outline"
                           className={
                             mapping.status === "Active"
-                              ? "bg-blue-700 text-white hover:bg-blue-700"
-                              : "bg-slate-200 text-slate-700 hover:bg-slate-200"
+                              ? "border-green-200 bg-green-50 text-green-700"
+                              : "border-yellow-200 bg-yellow-50 text-yellow-700"
                           }
                         >
                           {mapping.status}

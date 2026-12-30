@@ -178,10 +178,11 @@ export default function BranchMappingsPage({ params }: { params: { id: string } 
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <Badge
+                      variant="outline"
                       className={
                         mapping.status === "Active"
-                          ? "bg-blue-700 text-white hover:bg-blue-700"
-                          : "bg-slate-200 text-slate-700 hover:bg-slate-200"
+                          ? "border-green-200 bg-green-50 text-green-700"
+                          : "border-yellow-200 bg-yellow-50 text-yellow-700"
                       }
                     >
                       {mapping.status}

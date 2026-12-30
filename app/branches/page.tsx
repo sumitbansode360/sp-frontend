@@ -315,11 +315,11 @@ export default function BranchesPage() {
                     </TableCell>
                     <TableCell className="px-2 py-3">
                       <Badge
-                        variant={branch.is_active ? "default" : "secondary"}
+                        variant="outline"
                         className={
                           branch.is_active
-                            ? "rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-700"
-                            : "rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-600"
+                            ? "rounded-full border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-semibold text-green-700"
+                            : "rounded-full border-yellow-200 bg-yellow-50 px-2 py-0.5 text-[10px] font-semibold text-yellow-700"
                         }
                       >
                         {branch.is_active ? "Active" : "Inactive"}
