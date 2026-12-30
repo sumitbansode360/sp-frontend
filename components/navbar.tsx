@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -34,20 +35,26 @@ export function Navbar() {
   return (
     <header className="flex items-center justify-between px-4 h-16">
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-bold">Insurance - Specialized Person(SP)</h1>
+        <h1 className="text-xl font-bold">
+          Insurance - Specialized Person(SP)
+        </h1>
       </div>
 
       <div className="flex items-center gap-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-              <Avatar className="h-10 w-10">
-                <AvatarFallback className="bg-primary text-primary-foreground">
+            <Button
+              variant="ghost"
+              className="relative h-11 w-11 rounded-full p-0 hover:bg-blue-50"
+            >
+              <Avatar className="h-11 w-11 border border-blue-200 shadow-sm">
+                <AvatarFallback className="bg-blue-100 font-semibold text-blue-700 transition-colors hover:bg-blue-200">
                   {getInitials()}
                 </AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
+
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
@@ -59,21 +66,29 @@ export function Navbar() {
                 </p>
               </div>
             </DropdownMenuLabel>
+
             <DropdownMenuSeparator />
+
             <DropdownMenuItem asChild>
               <Link href="/profile" className="cursor-pointer">
                 <User className="mr-2 h-4 w-4" />
                 Profile
               </Link>
             </DropdownMenuItem>
+
             <DropdownMenuItem asChild>
               <Link href="/settings" className="cursor-pointer">
                 <Settings className="mr-2 h-4 w-4" />
                 Settings
               </Link>
             </DropdownMenuItem>
+
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-red-600 cursor-pointer">
+
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className="text-red-600 cursor-pointer"
+            >
               <LogOut className="mr-2 h-4 w-4" />
               Logout
             </DropdownMenuItem>
