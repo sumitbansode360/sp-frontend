@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { SalesPerson } from "@/types/salesperson";
 import { salespersonsApi } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Download, ExternalLink, ImageOff, Loader2 } from "lucide-react";
+import { Download, ImageOff, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
-import Link from "next/link";
 
 interface SPDetailModalProps {
   salesperson: SalesPerson;
@@ -46,6 +45,7 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
   const [eSignUrl, setESignUrl] = useState<string | null>(null);
   const [eSignLoading, setESignLoading] = useState(false);
   const [downloadingESign, setDownloadingESign] = useState(false);
+  const [showAllMappings, setShowAllMappings] = useState(false);
   const canViewPanCard = hasPermission("view_pan_card");
   const canViewESign = hasPermission("view_pan_card"); // Use same permission as PAN card
 
@@ -154,6 +154,8 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
   };
 
   const mappings = salesperson.branch_mappings || [];
+  const INITIAL_MAPPINGS_COUNT = 5;
+  const displayedMappings = showAllMappings ? mappings : mappings.slice(0, INITIAL_MAPPINGS_COUNT);
   const getStatusBadgeVariant = (status: string) => {
     if (status === "Active") return "default";
     if (status === "Exited") return "destructive";
@@ -272,54 +274,66 @@ export default function SPDetailModal({ salesperson, onClose }: SPDetailModalPro
         </section>
 
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-slate-900">Branch Mapping History</h3>
-            <Link href={`/salespersons/${salesperson.id}/mappings`} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="sm" className="border-blue-200 text-slate-800 hover:bg-blue-50">
-                View All <ExternalLink className="ml-2 h-3.5 w-3.5 text-blue-700" />
-              </Button>
-            </Link>
-          </div>
+          <h3 className="text-sm font-semibold text-slate-900">Branch Mapping History</h3>
           {mappings.length ? (
-            <div className="overflow-x-auto rounded-lg border border-blue-200/80">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-blue-100 bg-blue-50/70 hover:bg-blue-50/70">
-                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Branch Name</TableHead>
-                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Branch Code</TableHead>
-                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Effective From</TableHead>
-                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Effective To</TableHead>
-                    <TableHead className="h-9 text-xs font-semibold text-blue-950">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mappings.slice(0, 3).map((mapping) => (
-                    <TableRow key={mapping.id} className="border-blue-100/70 hover:bg-blue-50/40">
-                      <TableCell className="py-2 text-sm font-medium text-slate-900">{mapping.branch_name}</TableCell>
-                      <TableCell className="py-2 text-sm text-slate-700">{mapping.branch_code || "-"}</TableCell>
-                      <TableCell className="py-2 text-sm text-slate-700">{formatDate(mapping.effective_from)}</TableCell>
-                      <TableCell className="py-2 text-sm text-slate-700">{mapping.effective_to ? formatDate(mapping.effective_to) : "Present"}</TableCell>
-                      <TableCell className="py-2">
-                        <Badge
-                          variant="outline"
-                          className={
-                            mapping.status === "Active"
-                              ? "border-green-200 bg-green-50 text-green-700"
-                              : "border-yellow-200 bg-yellow-50 text-yellow-700"
-                          }
-                        >
-                          {mapping.status}
-                        </Badge>
-                      </TableCell>
+            <>
+              <div className="overflow-x-auto rounded-lg border border-blue-200/80">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-blue-100 bg-blue-50/70 hover:bg-blue-50/70">
+                      <TableHead className="h-9 text-xs font-semibold text-blue-950">Branch Name</TableHead>
+                      <TableHead className="h-9 text-xs font-semibold text-blue-950">Branch Code</TableHead>
+                      <TableHead className="h-9 text-xs font-semibold text-blue-950">Effective From</TableHead>
+                      <TableHead className="h-9 text-xs font-semibold text-blue-950">Effective To</TableHead>
+                      <TableHead className="h-9 text-xs font-semibold text-blue-950">Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {displayedMappings.map((mapping) => (
+                      <TableRow key={mapping.id} className="border-blue-100/70 hover:bg-blue-50/40">
+                        <TableCell className="py-2 text-sm font-medium text-slate-900">{mapping.branch_name}</TableCell>
+                        <TableCell className="py-2 text-sm text-slate-700">{mapping.branch_code || "-"}</TableCell>
+                        <TableCell className="py-2 text-sm text-slate-700">{formatDate(mapping.effective_from)}</TableCell>
+                        <TableCell className="py-2 text-sm text-slate-700">{mapping.effective_to ? formatDate(mapping.effective_to) : "Present"}</TableCell>
+                        <TableCell className="py-2">
+                          <Badge
+                            variant="outline"
+                            className={
+                              mapping.status === "Active"
+                                ? "border-green-200 bg-green-50 text-green-700"
+                                : "border-yellow-200 bg-yellow-50 text-yellow-700"
+                            }
+                          >
+                            {mapping.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              {mappings.length > INITIAL_MAPPINGS_COUNT && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAllMappings(!showAllMappings)}
+                  className="h-8 text-xs text-blue-700 hover:bg-blue-50"
+                >
+                  {showAllMappings ? (
+                    <>
+                      Show Less <ChevronUp className="ml-1 h-3.5 w-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      Show More ({mappings.length - INITIAL_MAPPINGS_COUNT} more) <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                    </>
+                  )}
+                </Button>
+              )}
+            </>
           ) : (
             <p className="rounded-lg border border-blue-200/80 p-3 text-sm text-slate-500">No branch mappings found.</p>
           )}
-          {mappings.length > 3 && <p className="text-xs text-slate-500">Showing 3 of {mappings.length} mappings. Select View All to see the complete history.</p>}
         </section>
 
         <section className="grid grid-cols-1 gap-3 border-t border-blue-100 pt-3 text-xs sm:grid-cols-2">

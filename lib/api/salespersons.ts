@@ -84,16 +84,6 @@ export const salespersonsApi = {
     await api.delete(`/api/salespersons/${id}/`);
   },
 
-  getMappings: async (id: string, params?: {
-    page?: number;
-    page_size?: number;
-    branch?: string;
-    status?: string;
-  }) => {
-    const response = await api.get(`/api/salespersons/${id}/mappings/`, { params });
-    return response.data;
-  },
-
   addBranch: async (id: string, data: AddBranchRequest): Promise<void> => {
     await api.post(`/api/salespersons/${id}/add_branch/`, data);
   },
